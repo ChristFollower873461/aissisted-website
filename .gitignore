@@ -5,3 +5,4 @@ node_modules
 backups/
 *.bak
 *.tmp
+__pycache__/

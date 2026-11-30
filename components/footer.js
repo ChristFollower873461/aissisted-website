@@ -16,7 +16,7 @@ const footerHTML=`<footer>
 <div class="container">
 <div class="footer-grid">
 <div class="footer-brand">
-<a href="${routes.home}" class="footer-brand-link"><img src="${base}img/official-logo.png?v=2" alt="AIssisted Consulting" class="footer-brand-logo"></a>
+<a href="${routes.home}" class="footer-brand-link"><img src="${base}img/official-logo.png?v=2" alt="AIssisted Consulting" class="footer-brand-logo" style="max-width:180px;height:auto"></a>
 <p>AI agents and software for small businesses in Ocala, FL. Local. Trusted. AI.</p>
 </div>
 <div class="footer-col">
