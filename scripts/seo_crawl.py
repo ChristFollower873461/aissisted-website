@@ -31,28 +31,27 @@ REDIRECTS = si.load_redirects()
 GONE, BLOCKED = si.middleware_sets()
 
 
+def _index_files() -> dict[str, Path]:
+    """Every servable file, keyed by its URL path. Requests are looked up here, never joined onto ROOT."""
+    out: dict[str, Path] = {}
+    for f in ROOT.rglob("*"):
+        if f.is_file() and not ({"node_modules", ".git"} & set(f.relative_to(ROOT).parts)):
+            out["/" + f.relative_to(ROOT).as_posix()] = f
+    return out
+
+
+FILES = _index_files()
+
+
 def safe_path(rel: str) -> Path | None:
-    """Map a URL path to a file under ROOT, refusing anything that escapes ROOT (local test server only)."""
-    base = os.path.normpath(str(ROOT))
-    full = os.path.normpath(os.path.join(base, rel.lstrip("/")))
-    if full != base and not full.startswith(base + os.sep):
-        return None
-    return Path(full)
+    """The file for a URL path, from the startup index only (local test server)."""
+    return FILES.get("/" + rel.lstrip("/"))
 
 
 def resolve_file(path: str) -> Path | None:
-    p = safe_path(path)
-    if p is None:
-        return None
     if path.endswith("/"):
-        f = safe_path(path + "index.html")
-        return f if f is not None and f.is_file() else None
-    if p.is_file():
-        return p
-    h = safe_path(path + ".html")
-    if h is not None and h.is_file():
-        return h
-    return None
+        return safe_path(path + "index.html")
+    return safe_path(path) or safe_path(path + ".html")
 
 
 def clean_header(value: str) -> str:
@@ -85,11 +84,9 @@ class PagesHandler(SimpleHTTPRequestHandler):
         f = resolve_file(path)
         if f is None:
             # Pages: /x/ with only x.html serves it; /x with only x/index.html redirects to /x/.
-            idx = safe_path(path.rstrip("/") + "/index.html")
-            if not path.endswith("/") and idx is not None and idx.is_file():
+            if not path.endswith("/") and safe_path(path.rstrip("/") + "/index.html") is not None:
                 return self._send(308, path + "/")
-            htm = safe_path(path.strip("/") + ".html")
-            if path.endswith("/") and htm is not None and htm.is_file():
+            if path.endswith("/") and safe_path(path.strip("/") + ".html") is not None:
                 return self._send(308, path.rstrip("/"))
             return self._send(404)
         if f.suffix == ".html" and path.endswith(".html"):
