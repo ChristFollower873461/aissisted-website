@@ -265,7 +265,7 @@ test("booking attribution upgrade preserves only a complete legacy checkout fing
   }
 });
 
-test("booking attribution new records cannot use legacy rules to replay a changed valid pair", async (t) => {
+test("booking attribution v3 treats optional measurement changes as the same business command", async (t) => {
   resetMemoryStore();
   const originalFetch = globalThis.fetch;
   let providerCalls = 0;
@@ -295,15 +295,15 @@ test("booking attribution new records cannot use legacy rules to replay a change
   const store = getBookingStore(env);
   const lookup = { commandId: "create_booking_checkout", idempotencyKeyHash: await hashIdempotencyKey(key) };
   const record = await store.getIdempotencyRecord(lookup);
-  assert.equal(JSON.parse(record.requestSummaryJson).measurementNormalizationVersion, 2, "version is server-owned and persisted on new admission");
+  assert.equal(JSON.parse(record.requestSummaryJson).measurementNormalizationVersion, 3, "version is server-owned and persisted on new admission");
   const accepted = { ok: true, bookingId: "booking_original", sessionId: "cs_test_original", checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_original" };
   await store.markIdempotencySucceeded(record.id, { responseStatus: 200, responseBodyJson: JSON.stringify(accepted) });
   const unchanged = await call(body);
   assert.equal(unchanged.status, 200);
   assert.deepEqual(unchanged.body, { ...accepted, replayed: true });
   const changed = await call({ ...body, measurement: { ...body.measurement, entryRoute: "contact", ctaId: "contact_aside_paid_plan" } });
-  assert.equal(changed.status, 409);
-  assert.equal(changed.body.code, "idempotency_conflict");
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body, { ...accepted, replayed: true });
   const generic = await call({ ...body, measurement: { ...body.measurement, entryRoute: "unknown", ctaId: "unknown" } });
   assert.equal(generic.status, 200, "genuinely invalid labels retain the same normalized generic pair");
   assert.deepEqual(generic.body, { ...accepted, replayed: true });

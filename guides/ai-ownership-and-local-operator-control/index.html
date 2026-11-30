@@ -29,23 +29,10 @@
       "datePublished": "2026-07-17",
       "dateModified": "2026-07-17",
       "author": {
-        "@type": "Organization",
-        "name": "AIssisted Consulting",
-        "url": "https://aissistedconsulting.com/"
+        "@id": "https://aissistedconsulting.com/#business"
       },
       "publisher": {
-        "@type": "ProfessionalService",
-        "@id": "https://aissistedconsulting.com/#business",
-        "name": "AIssisted Consulting",
-        "url": "https://aissistedconsulting.com/",
-        "telephone": "+13528173567",
-        "email": "pj@aissistedconsulting.com",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Ocala",
-          "addressRegion": "FL",
-          "addressCountry": "US"
-        }
+        "@id": "https://aissistedconsulting.com/#business"
       },
       "about": [
         "AI ownership",
@@ -53,6 +40,82 @@
         "human review",
         "customer data boundaries"
       ]
+    }
+    </script>
+    <script type="application/ld+json" id="aic-business-entity">
+    {
+      "@context": "https://schema.org",
+      "@type": [
+        "Organization",
+        "ProfessionalService"
+      ],
+      "@id": "https://aissistedconsulting.com/#business",
+      "name": "AIssisted Consulting",
+      "legalName": "AIssisted Consulting LLC",
+      "url": "https://aissistedconsulting.com/",
+      "logo": "https://aissistedconsulting.com/assets/logo-mark-384.png",
+      "image": "https://aissistedconsulting.com/assets/social-logo-20260713.jpg",
+      "description": "AI agents on one small computer that automate the boring work for small businesses in Ocala, Florida, with little recurring cost instead of salaries, websites and CRMs. The data stays wherever the customer wants it.",
+      "telephone": "+13528173567",
+      "email": "pj@aissistedconsulting.com",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Ocala",
+        "addressRegion": "FL",
+        "addressCountry": "US"
+      },
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Ocala, Florida"
+        },
+        {
+          "@type": "AdministrativeArea",
+          "name": "Marion County, Florida"
+        }
+      ],
+      "hasMap": "https://www.google.com/maps?cid=12243458091944376108",
+      "sameAs": [
+        "https://www.facebook.com/profile.php?id=61588316703613",
+        "https://members.ocalacep.com/directory/Details/aissisted-consulting-llc-4687011",
+        "https://www.linkedin.com/company/aissisted-consulting/"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "https://aissistedconsulting.com/#pj-standley",
+        "name": "PJ Standley",
+        "jobTitle": "Founder",
+        "url": "https://aissistedconsulting.com/about/",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "B.S. in Engineering Technology",
+            "credentialCategory": "degree"
+          },
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "USAII Certified AI Scientist (CAIS)",
+            "credentialCategory": "certification",
+            "url": "https://www.dgbadge.com/certified/member/7509419865",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "United States Artificial Intelligence Institute (USAII)",
+              "url": "https://www.usaii.org/"
+            }
+          },
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "USAII Certified AI Consultant (CAIC)",
+            "credentialCategory": "certification",
+            "url": "https://www.dgbadge.com/certified/member/2488074020",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "United States Artificial Intelligence Institute (USAII)",
+              "url": "https://www.usaii.org/"
+            }
+          }
+        ]
+      }
     }
     </script>
   </head>
@@ -170,6 +233,15 @@
           </p>
         </div>
       </section>
+      <!-- aic:related -->
+      <nav class="container" aria-label="Related pages" style="padding: 40px 0 8px;">
+        <p class="kicker">Related</p>
+        <p style="line-height: 2.2;">
+          <a class="link" href="/private-ai-setup-ocala/">Private AI setup in Ocala</a> &middot;
+          <a class="link" href="/guides/local-and-on-prem-ai/">Guide: Local, private and on-prem AI</a>
+        </p>
+      </nav>
+      <!-- /aic:related -->
     </main>
 
     <footer class="site-footer">
@@ -197,6 +269,10 @@
             <a href="../../privacy-and-control/">Privacy &amp; control</a>
             <a href="../../book/">Book</a>
             <a href="../../contact/">Contact</a>
+            <!-- aic:profiles -->
+            <a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
+            <a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
+            <a href="https://www.linkedin.com/company/aissisted-consulting/" rel="noopener">LinkedIn</a>
           </div>
           <div>
             <h3>Products</h3>
@@ -215,6 +291,6 @@
     </footer>
 
     <script src="/assets/site/site.js?v=20260907"></script>
-    <script src="/assets/aic-google-ads-tracking.js?v=20260817"></script>
+    <script src="/assets/aic-google-ads-tracking.js?v=20261126"></script>
   </body>
 </html>

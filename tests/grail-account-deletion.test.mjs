@@ -23,7 +23,9 @@ test("Grail publishes a discoverable account deletion resource", () => {
   assert.match(privacy, /id="account-deletion"/);
   assert.match(privacy, /href="\/grail\/delete-account\/"/);
   assert.match(redirects, /\/grail\/delete-account \/grail\/delete-account\/ 301/);
-  assert.match(sitemap, /https:\/\/aissistedconsulting\.com\/grail\/delete-account\//);
+  // 2026-11-30 SEO linkup: account-deletion pages stay reachable (support + privacy links above)
+  // but are no longer listed in the sitemap.
+  assert.doesNotMatch(sitemap, /https:\/\/aissistedconsulting\.com\/grail\/delete-account\//);
 });
 
 test("Grail deletion form submits a categorized, replay-safe request", async () => {

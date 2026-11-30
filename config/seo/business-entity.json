@@ -1,0 +1,74 @@
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "Organization",
+    "ProfessionalService"
+  ],
+  "@id": "https://aissistedconsulting.com/#business",
+  "name": "AIssisted Consulting",
+  "legalName": "AIssisted Consulting LLC",
+  "url": "https://aissistedconsulting.com/",
+  "logo": "https://aissistedconsulting.com/assets/logo-mark-384.png",
+  "image": "https://aissistedconsulting.com/assets/social-logo-20260713.jpg",
+  "description": "AI agents on one small computer that automate the boring work for small businesses in Ocala, Florida, with little recurring cost instead of salaries, websites and CRMs. The data stays wherever the customer wants it.",
+  "telephone": "+13528173567",
+  "email": "pj@aissistedconsulting.com",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Ocala",
+    "addressRegion": "FL",
+    "addressCountry": "US"
+  },
+  "areaServed": [
+    {
+      "@type": "City",
+      "name": "Ocala, Florida"
+    },
+    {
+      "@type": "AdministrativeArea",
+      "name": "Marion County, Florida"
+    }
+  ],
+  "hasMap": "https://www.google.com/maps?cid=12243458091944376108",
+  "sameAs": [
+    "https://www.facebook.com/profile.php?id=61588316703613",
+    "https://members.ocalacep.com/directory/Details/aissisted-consulting-llc-4687011",
+    "https://www.linkedin.com/company/aissisted-consulting/"
+  ],
+  "founder": {
+    "@type": "Person",
+    "@id": "https://aissistedconsulting.com/#pj-standley",
+    "name": "PJ Standley",
+    "jobTitle": "Founder",
+    "url": "https://aissistedconsulting.com/about/",
+    "hasCredential": [
+      {
+        "@type": "EducationalOccupationalCredential",
+        "name": "B.S. in Engineering Technology",
+        "credentialCategory": "degree"
+      },
+      {
+        "@type": "EducationalOccupationalCredential",
+        "name": "USAII Certified AI Scientist (CAIS)",
+        "credentialCategory": "certification",
+        "url": "https://www.dgbadge.com/certified/member/7509419865",
+        "recognizedBy": {
+          "@type": "Organization",
+          "name": "United States Artificial Intelligence Institute (USAII)",
+          "url": "https://www.usaii.org/"
+        }
+      },
+      {
+        "@type": "EducationalOccupationalCredential",
+        "name": "USAII Certified AI Consultant (CAIC)",
+        "credentialCategory": "certification",
+        "url": "https://www.dgbadge.com/certified/member/2488074020",
+        "recognizedBy": {
+          "@type": "Organization",
+          "name": "United States Artificial Intelligence Institute (USAII)",
+          "url": "https://www.usaii.org/"
+        }
+      }
+    ]
+  }
+}

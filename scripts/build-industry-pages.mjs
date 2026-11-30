@@ -281,7 +281,7 @@ ${t.steps.map(([h, p]) => `            <li>
     </footer>
 
     <script src="/main.js?v=20260718"></script>
-    <script src="/assets/aic-google-ads-tracking.js?v=20260817"></script>
+    <script src="/assets/aic-google-ads-tracking.js?v=20261126"></script>
     <script src="/assets/site/site.js?v=${V}"></script>
   </body>
 </html>

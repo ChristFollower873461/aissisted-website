@@ -60,7 +60,10 @@
   }
 
   function getAttempt(fields, signature) {
-    if (pendingAttempts.has(signature)) return pendingAttempts.get(signature);
+    const pending = pendingAttempts.get(signature);
+    const denied = globalThis.AicAdsTracking?.measurementDenied?.() ??
+      (globalThis.navigator?.globalPrivacyControl === true || globalThis.AIC_MEASUREMENT_OPT_OUT === true);
+    if (pending && !denied) return pending;
     const fallbackSourcePage = new FormData(form).get("sourcePage") || "/contact/";
     let sourcePage = fallbackSourcePage;
     try {
@@ -68,8 +71,8 @@
     } catch (_) {
       // Attribution is optional and cannot prevent the enquiry from being sent.
     }
-    const payload = { ...fields, sourcePage };
-    const attempt = { key: createIdempotencyKey(), body: JSON.stringify(payload), payload };
+    const payload = { ...fields, sourcePage, ...(denied && { measurement: null }) };
+    const attempt = { key: pending?.key || createIdempotencyKey(), body: JSON.stringify(payload), payload };
     // Keep uncertain requests in this page only, including when the user edits then reverts.
     pendingAttempts.set(signature, attempt);
     return attempt;
@@ -88,6 +91,7 @@
       return await Promise.race([
         (async () => {
           const response = await fetch("/api/contact/submit", {
+            referrerPolicy: "no-referrer",
             method: "POST",
             headers: {
               accept: "application/json",
@@ -157,7 +161,7 @@
           bestEffort(() => globalThis.AicLeadTracking.trackReceipt(result.inquiryId, {
             channel: new FormData(form).get("sourcePage") === "/workflow-check/" ? "workflow_check" : "website_contact"
           }));
-        } else {
+        } else if (!globalThis.AicAdsTracking?.measurementDenied?.()) {
           bestEffort(() => globalThis.aissistedAxon?.trackGenerateLead?.({ currency: "USD", value: 25 }));
           bestEffort(() => globalThis.AicAdsTracking?.emit?.("aic_contact_submit", {
             channel: "website_contact",

@@ -18,7 +18,7 @@
   }
 
   function hasConsent() {
-    return receiptAccepted && window.navigator?.globalPrivacyControl !== true;
+    return receiptAccepted && window.navigator?.globalPrivacyControl !== true && window.AIC_MEASUREMENT_OPT_OUT !== true;
   }
 
   function attempt(callback) {
@@ -107,7 +107,7 @@
   }
 
   async function trackReceipt(inquiryId, detail) {
-    if (window.navigator?.globalPrivacyControl === true || suppressed() ||
+    if (window.navigator?.globalPrivacyControl === true || window.AIC_MEASUREMENT_OPT_OUT === true || suppressed() ||
         typeof inquiryId !== "string" || !inquiryId.trim()) return false;
     var id = inquiryId.trim();
     receiptAccepted = true;

@@ -88,7 +88,7 @@ test("every sitemap page resolves locally with core SEO metadata", () => {
   }
 });
 
-test("frontier search crawling stays open while training and private routes stay closed", () => {
+test("search and AI training crawlers reach public pages while private routes stay closed (PJ 2026-11-30)", () => {
   const robots = read("robots.txt");
   const allowedAgents = [
     "OAI-SearchBot",
@@ -100,17 +100,16 @@ test("frontier search crawling stays open while training and private routes stay
     "Googlebot",
     "bingbot",
     "Twitterbot",
-  ];
-  const blockedTrainingAgents = [
     "GPTBot",
     "ClaudeBot",
     "Google-Extended",
+    "Google-CloudVertexBot",
     "Applebot-Extended",
     "meta-externalagent",
     "Amazonbot",
-    "Bytespider",
     "CCBot",
   ];
+  const blockedTrainingAgents = ["Bytespider"];
   const privateRoutes = [
     "/api/",
     "/thank-you",
@@ -131,6 +130,7 @@ test("frontier search crawling stays open while training and private routes stay
     assert.ok(robotRules(robots, agent).includes("disallow:/"), `${agent} training access is not blocked`);
   }
 
+  assert.match(robots, /Content-Signal:\s*search=yes,\s*ai-input=yes,\s*ai-train=yes/i);
   assert.match(robots, /Sitemap:\s*https:\/\/aissistedconsulting\.com\/sitemap\.xml/i);
   const headers = read("_headers");
   assert.match(headers, /Strict-Transport-Security:\s*max-age=31536000/i);

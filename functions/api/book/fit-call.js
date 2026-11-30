@@ -1,3 +1,4 @@
+import { measurementDenied, privateSourcePage } from "../_lib/measurement-privacy.js";
 import { createContactInquiryWithCrmDelivery, deliverContactInquiryToCrm } from "../_lib/contact-crm-delivery.js";
 import { getBookingConfig } from "../_lib/config.js";
 import { conflict, forbidden, json, methodNotAllowed, readJson, unavailable, unsupportedMediaType } from "../_lib/http.js";
@@ -41,6 +42,7 @@ export async function onRequest(context) {
 
   try {
     const body = await readJson(context.request);
+    if (measurementDenied(context.request, body)) body.sourcePage = privateSourcePage(body.sourcePage, "/book/");
     const name = normalizeWhitespace(body.name).slice(0, 100);
     const email = normalizeEmail(body.email).slice(0, 200);
     const phone = normalizeWhitespace(body.phone).slice(0, 40);

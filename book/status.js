@@ -73,6 +73,7 @@
 
     try {
       const response = await fetch(`/api/book/status?booking_id=${encodeURIComponent(bookingId)}&session_id=${encodeURIComponent(sessionId)}`, {
+        referrerPolicy: "no-referrer",
         headers: { accept: "application/json" }
       });
       const payload = await response.json();
@@ -87,7 +88,7 @@
           } else {
             setState("Confirmed", "Your appointment is reserved.", "Payment is confirmed, the calendar booking is being placed on AIssisted Consulting's schedule, and the booking record carries a one-time $225 deposit credit for future service.");
           }
-          if (window.AicAdsTracking && !wasConversionReported()) {
+          if (window.AicAdsTracking?.measurementDenied?.() === false && !wasConversionReported()) {
             window.AicAdsTracking.emit("aic_booking_confirmed", {
               channel: "booking",
               creative_angle: "paid_consult",

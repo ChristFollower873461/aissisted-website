@@ -22,22 +22,100 @@
     <link rel="stylesheet" href="/assets/site/store.css?v=20261101">
     <script type="application/ld+json">
     {
-          "@context": "https://schema.org",
-          "@type": "Book",
-          "name": "Sell Them a Hammer",
-          "alternativeHeadline": "How to Become the AI Guy in Your Town",
-          "author": { "@type": "Person", "name": "PJ Standley" },
-          "publisher": { "@type": "Organization", "name": "AIssisted Consulting" },
-          "bookFormat": "https://schema.org/EBook",
-          "image": "https://aissistedconsulting.com/assets/book/sell-them-a-hammer-cover-960.jpg",
-          "url": "https://aissistedconsulting.com/sell-them-a-hammer/",
-          "offers": {
-                "@type": "Offer",
-                "price": "29.00",
-                "priceCurrency": "USD",
-                "availability": "https://schema.org/InStock",
-                "url": "https://aissistedconsulting.com/sell-them-a-hammer/"
+      "@context": "https://schema.org",
+      "@type": "Book",
+      "name": "Sell Them a Hammer",
+      "alternativeHeadline": "How to Become the AI Guy in Your Town",
+      "author": {"@id": "https://aissistedconsulting.com/#pj-standley"},
+      "publisher": {
+        "@id": "https://aissistedconsulting.com/#business"
+      },
+      "bookFormat": "https://schema.org/EBook",
+      "image": "https://aissistedconsulting.com/assets/book/sell-them-a-hammer-cover-960.jpg",
+      "url": "https://aissistedconsulting.com/sell-them-a-hammer/",
+      "offers": {
+        "@type": "Offer",
+        "price": "29.00",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "url": "https://aissistedconsulting.com/sell-them-a-hammer/"
+      }
+    }
+    </script>
+    <script type="application/ld+json" id="aic-business-entity">
+    {
+      "@context": "https://schema.org",
+      "@type": [
+        "Organization",
+        "ProfessionalService"
+      ],
+      "@id": "https://aissistedconsulting.com/#business",
+      "name": "AIssisted Consulting",
+      "legalName": "AIssisted Consulting LLC",
+      "url": "https://aissistedconsulting.com/",
+      "logo": "https://aissistedconsulting.com/assets/logo-mark-384.png",
+      "image": "https://aissistedconsulting.com/assets/social-logo-20260713.jpg",
+      "description": "AI agents on one small computer that automate the boring work for small businesses in Ocala, Florida, with little recurring cost instead of salaries, websites and CRMs. The data stays wherever the customer wants it.",
+      "telephone": "+13528173567",
+      "email": "pj@aissistedconsulting.com",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Ocala",
+        "addressRegion": "FL",
+        "addressCountry": "US"
+      },
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Ocala, Florida"
+        },
+        {
+          "@type": "AdministrativeArea",
+          "name": "Marion County, Florida"
+        }
+      ],
+      "hasMap": "https://www.google.com/maps?cid=12243458091944376108",
+      "sameAs": [
+        "https://www.facebook.com/profile.php?id=61588316703613",
+        "https://members.ocalacep.com/directory/Details/aissisted-consulting-llc-4687011",
+        "https://www.linkedin.com/company/aissisted-consulting/"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "https://aissistedconsulting.com/#pj-standley",
+        "name": "PJ Standley",
+        "jobTitle": "Founder",
+        "url": "https://aissistedconsulting.com/about/",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "B.S. in Engineering Technology",
+            "credentialCategory": "degree"
+          },
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "USAII Certified AI Scientist (CAIS)",
+            "credentialCategory": "certification",
+            "url": "https://www.dgbadge.com/certified/member/7509419865",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "United States Artificial Intelligence Institute (USAII)",
+              "url": "https://www.usaii.org/"
+            }
+          },
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "USAII Certified AI Consultant (CAIC)",
+            "credentialCategory": "certification",
+            "url": "https://www.dgbadge.com/certified/member/2488074020",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "United States Artificial Intelligence Institute (USAII)",
+              "url": "https://www.usaii.org/"
+            }
           }
+        ]
+      }
     }
     </script>
   </head>
@@ -109,7 +187,7 @@
             <p class="store-author">PJ Standley</p>
             <div class="store-blurb">
               <p>Small business owners are standing in a flood of AI headlines. They don&rsquo;t need more noise. They need somebody local they trust to hand them something solid and show them how to hold it.</p>
-              <p>This book is for the person who wants to be that somebody: the AI guy, or the AI gal, for the small businesses in your town. PJ Standley, a former Lockheed Martin test engineer, shows you how small businesses actually work, where AI fits and where it doesn&rsquo;t, and how he finds customers, watches before he builds, sets up safely, prices the work and supports it until the customer doesn&rsquo;t need him anymore.</p>
+              <p>This book is for the person who wants to be that somebody: the AI guy, or the AI gal, for the small businesses in your town. PJ Standley (B.S. in Engineering Technology; USAII Certified AI Scientist and Certified AI Consultant), who did test work at Lockheed Martin, shows you how small businesses actually work, where AI fits and where it doesn&rsquo;t, and how he finds customers, watches before he builds, sets up safely, prices the work and supports it until the customer doesn&rsquo;t need him anymore.</p>
               <p>Lessons from real work, with no customer named or recognizable. Real mistakes and what each one taught. And a toolkit of ten fill-in templates for your next job. You&rsquo;re the owner. Take what fits your town.</p>
             </div>
             <div class="store-buy">
@@ -161,6 +239,10 @@
             <a href="../privacy-and-control/">Privacy &amp; control</a>
             <a href="../book/">Book</a>
             <a href="../contact/">Contact</a>
+            <!-- aic:profiles -->
+            <a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
+            <a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
+            <a href="https://www.linkedin.com/company/aissisted-consulting/" rel="noopener">LinkedIn</a>
           </div>
           <div>
             <h3>Products</h3>
@@ -180,7 +262,7 @@
 
 
     <script src="/main.js?v=20260718"></script>
-    <script src="/assets/aic-google-ads-tracking.js?v=20260817"></script>
+    <script src="/assets/aic-google-ads-tracking.js?v=20261126"></script>
     <script src="/assets/site/site.js?v=20260907"></script>
     <script src="/assets/site/store.js?v=20261101"></script>
   </body>

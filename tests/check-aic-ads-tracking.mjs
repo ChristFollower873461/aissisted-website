@@ -244,7 +244,7 @@ assertIncludes("book/index.html", ["assets/aic-google-ads-tracking.js"]);
 assertIncludes("book/success/index.html", ["assets/aic-google-ads-tracking.js"]);
 assertIncludes("contact/contact.js", [
   "aic_contact_submit",
-  "AicAdsTracking.emit",
+  "AicAdsTracking?.emit?.",
   "AicAdsTracking?.attributionSourcePage",
   "aissistedAxon"
 ]);

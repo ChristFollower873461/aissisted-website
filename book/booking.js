@@ -69,7 +69,7 @@
   function saveCheckout(record) {
     // Store no contact, intake, free-text form fields, or attribution URLs.
     const saved = JSON.stringify({ version: 1, key: record.key, fingerprint: record.fingerprint,
-      createdAt: record.createdAt, slot: record.slot, offer: record.offer, measurement: record.measurement });
+      privateFingerprint: record.privateFingerprint, createdAt: record.createdAt, slot: record.slot, offer: record.offer, measurement: record.measurement });
     try {
       sessionStorage.setItem(CHECKOUT_STORAGE_KEY, saved);
       if (sessionStorage.getItem(CHECKOUT_STORAGE_KEY) !== saved) throw new Error("storage_readback_failed");
@@ -90,13 +90,18 @@
       if (!raw) return;
       if (raw.length > 5000) throw new Error("invalid_saved_checkout");
       const saved = JSON.parse(raw);
+      if (measurementDenied() && saved.measurement) {
+        saved.measurement = null;
+        saved.fingerprint = saved.privateFingerprint || saved.fingerprint;
+        saveCheckout(saved);
+      }
       const age = Date.now() - saved.createdAt;
       if (saved.version !== 1 || !/^checkout-[A-Za-z0-9-]{16,180}$/.test(saved.key || "")
           || !/^[a-f0-9]{64}$/.test(saved.fingerprint || "") || !Number.isSafeInteger(saved.createdAt)
           || age < 0 || age > CHECKOUT_RETRY_MAX_AGE_MS || !saved.slot?.slotId
           || !Number.isFinite(Date.parse(saved.slot.startsAt)) || !Number.isFinite(Date.parse(saved.slot.endsAt))
           || !saved.offer || OFFER_FIELDS.some((key) => !Object.hasOwn(saved.offer, key))
-          || !saved.measurement || typeof saved.measurement.funnelId !== "string") {
+          || (saved.measurement !== null && typeof saved.measurement?.funnelId !== "string")) {
         throw new Error("invalid_saved_checkout");
       }
       // Corrupt display context must fail closed before rendering a restored slot.
@@ -111,10 +116,10 @@
     }
   }
 
-  function checkoutBody(formData) {
+  function checkoutBody(formData, denied) {
     return {
       slotId: state.selectedSlotId,
-      sourcePage: state.pendingCheckout?.bodyJson ? JSON.parse(state.pendingCheckout.bodyJson).sourcePage
+      sourcePage: denied ? "/book/" : state.pendingCheckout?.bodyJson ? JSON.parse(state.pendingCheckout.bodyJson).sourcePage
         : globalThis.AicAdsTracking?.attributionSourcePage?.("/book/") || "/book/",
       websiteLeaveBlank: formData.get("websiteLeaveBlank"),
       policyAccepted: formData.get("policyAccepted") === "on",
@@ -131,7 +136,7 @@
       contact: { name: formData.get("name"), email: formData.get("email"), phone: formData.get("phone"), company: formData.get("company") },
       intake: { companyWebsite: formData.get("companyWebsite"), industry: formData.get("industry"),
         primaryGoal: formData.get("primaryGoal"), routeId: formData.get("routeId"), notes: formData.get("notes") },
-      measurement: state.pendingCheckout?.measurement || funnelContext
+      measurement: denied ? null : (state.pendingCheckout ? state.pendingCheckout.measurement : funnelContext)
     };
   }
 
@@ -186,7 +191,19 @@
     return context;
   }
 
-  const funnelContext = createFunnelContext();
+  function measurementDenied() {
+    return globalThis.AicAdsTracking?.measurementDenied?.() ??
+      (window.navigator?.globalPrivacyControl === true || window.AIC_MEASUREMENT_OPT_OUT === true);
+  }
+
+  function clearFunnel() {
+    try { sessionStorage.removeItem(FUNNEL_STORAGE_KEY); } catch (_error) { /* storage unavailable */ }
+    // Also purge last-touch state even on reload before the next submission.
+    globalThis.AicAdsTracking?.attributionSourcePage?.("/book/");
+    return null;
+  }
+
+  let funnelContext = measurementDenied() ? clearFunnel() : createFunnelContext();
 
   function addDays(date, days) {
     const copy = new Date(date);
@@ -371,6 +388,7 @@
       const { response, payload } = await Promise.race([
         (async () => {
           const response = await fetch("/api/book/availability?days=14", {
+            referrerPolicy: "no-referrer",
             headers: { accept: "application/json" }, signal: controller.signal
           });
           return { response, payload: await response.json() };
@@ -454,9 +472,20 @@
     let controller;
     let timer;
     try {
-      const candidateBody = JSON.stringify(checkoutBody(formData));
-      const candidateHash = await fingerprint(candidateBody);
+      const denied = measurementDenied();
       let pending = state.pendingCheckout;
+      if (denied) {
+        funnelContext = clearFunnel();
+        if (pending && pending.measurement !== null) {
+          pending.measurement = null;
+          pending.bodyJson = null;
+          pending.fingerprint = pending.privateFingerprint || pending.fingerprint;
+          saveCheckout(pending);
+        }
+      }
+      const body = checkoutBody(formData, denied);
+      const candidateBody = JSON.stringify(body);
+      const candidateHash = await fingerprint(candidateBody);
       if (pending) {
         if (Date.now() - pending.createdAt > CHECKOUT_RETRY_MAX_AGE_MS) {
           state.recoveryBlocked = true;
@@ -471,7 +500,8 @@
         pending = { key: createIdempotencyKey(), fingerprint: candidateHash, createdAt: Date.now(),
           bodyJson: candidateBody, uncertain: false,
           slot: Object.fromEntries(["slotId", "startsAt", "endsAt", "timezone", "label", "availabilitySource"].map((key) => [key, slot?.[key] || ""])),
-          offer: Object.fromEntries(OFFER_FIELDS.map((key) => [key, state[key]])), measurement: funnelContext };
+          privateFingerprint: denied ? candidateHash : await fingerprint(JSON.stringify({ ...body, sourcePage: "/book/", measurement: null })),
+          offer: Object.fromEntries(OFFER_FIELDS.map((key) => [key, state[key]])), measurement: body.measurement };
         saveCheckout(pending); // Must succeed before a request can create provider work.
         state.pendingCheckout = pending;
       }
@@ -479,6 +509,7 @@
       timer = setTimeout(() => controller.abort(), 30_000);
       dispatched = true;
       const response = await fetch("/api/book/create-checkout", {
+        referrerPolicy: "no-referrer",
         method: "POST", signal: controller.signal,
         headers: { "content-type": "application/json", accept: "application/json", "idempotency-key": pending.key },
         body: pending.bodyJson

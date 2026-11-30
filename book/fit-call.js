@@ -41,6 +41,7 @@
         routeId: data.get("routeId"),
         reason: data.get("summary"),
         sourcePage,
+        ...(globalThis.AicAdsTracking?.measurementDenied?.() && { measurement: null }),
         consentToSubmit: data.get("consentToSubmit") === "on",
         websiteLeaveBlank: data.get("websiteLeaveBlank")
       });
@@ -56,6 +57,7 @@
       requestStarted = true;
       const request = (async () => {
         const response = await fetch("/api/book/fit-call", {
+          referrerPolicy: "no-referrer",
           method: "POST",
           headers: { "content-type": "application/json" },
           body,
