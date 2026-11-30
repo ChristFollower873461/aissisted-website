@@ -23,7 +23,7 @@ async function fixture(t) {
     if(faults.legacyFingerprint && /INSERT INTO agent_idempotency_records/.test(sql)) {
       assert.equal(args[1],'create_booking_checkout');
       assert.match(faults.legacyFingerprint,/^[a-f0-9]{64}$/);
-      const summary=JSON.parse(args[5]);assert.equal(summary.measurementNormalizationVersion,2);
+      const summary=JSON.parse(args[5]);assert.equal(summary.measurementNormalizationVersion,3);
       delete summary.measurementNormalizationVersion;
       args[4]=faults.legacyFingerprint;args[5]=JSON.stringify(summary);faults.legacyFingerprint=null;
     }
@@ -110,6 +110,44 @@ test('changed original request cannot resume a prepared command',async(t)=>{cons
 test('active recovery lease blocks competing retry and expired lease can be reclaimed',async(t)=>{const h=await fixture(t);h.faults.attach=1;await h.send();const command=await h.row();const recovery=createCheckoutRecoveryStore(h.db);const lease=await recovery.claim(command.idempotency_record_id);assert.ok(lease);assert.equal((await h.send()).status,503);await h.db.prepare("UPDATE booking_checkout_commands SET lease_expires_at='2000-01-01T00:00:00.000Z' WHERE idempotency_record_id=?").bind(command.idempotency_record_id).run();assert.equal((await h.send()).status,200);assert.equal(await recovery.checkpoint(lease,JSON.parse(command.session_json)),false);assert.equal(h.postCount(),1);});
 
 test('monitor resumes only the durable original command after client disappears',async(t)=>{const h=await fixture(t);h.faults.attach=1;await h.send();const command=await h.row();const result=await drainCheckoutRecovery({env:h.env,config:getBookingConfig(h.env,origin),store:getBookingStore(h.env)});assert.equal(result.recovered,1,JSON.stringify(result));assert.equal((await h.row()).booking_id,command.booking_id);assert.equal((await h.row()).state,'attached');assert.equal(h.postCount(),1);});
+
+test('privacy withdrawal survives failed recovery and monitor without changing immutable command', async (t) => {
+  const h = await fixture(t);
+  h.body.sourcePage = '/book/?utm_source=synthetic&gclid=synthetic-click';
+  h.body.measurement = { funnelId: 'funnel_synthetic_1234', entryRoute: 'home', ctaId: 'home_hero_paid_plan' };
+  h.faults.attach = 1;
+  assert.equal((await h.send()).status, 503);
+  const original = await h.row();
+  h.faults.attach = 1;
+  const retry = await h.send({ ...h.body, measurement: null, sourcePage: '/book/' });
+  assert.equal(retry.status, 503);
+  assert.equal((await h.row()).context_json, original.context_json, 'financial command remains immutable');
+  const result = await drainCheckoutRecovery({ env: h.env, config: getBookingConfig(h.env, origin), store: getBookingStore(h.env) });
+  assert.equal(result.recovered, 1, JSON.stringify(result));
+  const delivery = await h.db.prepare('SELECT payload_json FROM booking_crm_delivery').first();
+  assert.equal(/synthetic-click|utm_source|home_hero|funnel_synthetic/.test(delivery.payload_json), false);
+  const replay = await h.send({ ...h.body, measurement: null, sourcePage: '/book/' });
+  assert.equal(replay.status, 200);
+  assert.equal(Object.hasOwn(replay.body, 'funnelId'), false);
+  assert.equal(replay.body.bookingId, original.booking_id);
+  assert.equal(h.sessionCount(), 1);
+  assert.equal(h.postCount(), 1);
+});
+
+test('denied new checkout produces a tracking-free durable CRM event', async (t) => {
+  const h = await fixture(t);
+  const result = await h.send({ ...h.body, measurement: null, sourcePage: '/book/?gclid=synthetic-click&utm_source=synthetic#fragment' });
+  assert.equal(result.status, 200, JSON.stringify(result));
+  assert.equal(Object.hasOwn(result.body, 'funnelId'), false);
+  const command = await h.row();
+  const context = JSON.parse(command.context_json);
+  assert.equal(context.intake.sourcePage, '/book/');
+  assert.equal(context.intake.gclid, '');
+  assert.equal(context.intake.utmSource, '');
+  assert.equal((await h.db.prepare("SELECT COUNT(*) AS n FROM booking_events WHERE event_type='paid_plan_start'").first()).n, 0);
+  const delivery = await h.db.prepare('SELECT payload_json FROM booking_crm_delivery').first();
+  assert.equal(/synthetic-click|utm_source|#fragment/.test(delivery.payload_json), false);
+});
 
 test('no persisted command means explicit attention and no Session creation',async(t)=>{const h=await fixture(t);h.faults.prepare=1;assert.equal((await h.send()).status,503);assert.equal(await h.row(),null);const retry=await h.send();assert.equal(retry.status,409);assert.equal(retry.body.code,'checkout_recovery_unprepared');assert.equal(h.postCount(),0);});
 

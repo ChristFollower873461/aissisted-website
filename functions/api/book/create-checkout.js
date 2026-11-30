@@ -1,3 +1,4 @@
+import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput, withoutMeasurementResponse } from "../_lib/measurement-privacy.js";
 import { createCheckoutRecoveryStore, resumePreparedCheckout } from "../_lib/booking-checkout-recovery.js";
 import { bookingPaymentEnabled, verifyCheckoutPaymentScope } from "../_lib/booking-payment-reconciliation.js";
 import { listAvailableSlots } from "../_lib/availability.js";
@@ -39,7 +40,7 @@ const RISK = "financial";
 const FUNNEL_ID = /^funnel_[A-Za-z0-9_-]{8,80}$/;
 const FUNNEL_RETENTION_DAYS = 180;
 const MEASUREMENT_CONTRACT_ID = "aissisted_paid_plan_pilot_v1";
-const MEASUREMENT_NORMALIZATION_VERSION = 2;
+const MEASUREMENT_NORMALIZATION_VERSION = 3;
 const ENTRY_ROUTE_BY_CTA = new Map([
   ["book_direct", "book"], ["other", "other"],
   ["home_nav_paid_plan", "home"], ["home_hero_paid_plan", "home"],
@@ -317,7 +318,7 @@ export function normalizeCheckoutPayload(payload, config) {
       routeId,
       notes
     },
-    measurement: {
+    measurement: payload.measurement === null ? null : {
       funnelId: FUNNEL_ID.test(submittedFunnelId) ? submittedFunnelId : "",
       entryRoute: validMeasurementPair ? entryRouteCandidate : "book",
       ctaId: validMeasurementPair ? ctaIdCandidate : "book_direct",
@@ -388,6 +389,11 @@ export async function onRequest(context) {
     idempotencyKeyHash = await hashIdempotencyKey(idempotencyKey);
 
     const payload = await readJson(context.request);
+    const denied = measurementDenied(context.request, payload);
+    if (denied) {
+      payload.measurement = null;
+      payload.sourcePage = privateSourcePage(payload.sourcePage, "/book/");
+    }
     store = getBookingStore(context.env);
     await store.deleteExpiredMeasurementEvents(new Date().toISOString());
     const existing = await store.getIdempotencyRecord({ commandId: COMMAND_ID, idempotencyKeyHash });
@@ -403,8 +409,12 @@ export async function onRequest(context) {
     const normalizationConfig = originalContext?.normalization
       ? { ...config, ...originalContext.normalization, checkoutEnabled: true } : config;
     normalized = normalizeCheckoutPayload(payload, normalizationConfig);
-    if (!normalized.measurement.funnelId) normalized.measurement.funnelId = `funnel_${idempotencyKeyHash.slice(0, 24)}`;
-    requestFingerprint = await createRequestFingerprint({ commandId: COMMAND_ID, risk: RISK, input: normalized });
+    if (normalized.measurement && !normalized.measurement.funnelId) normalized.measurement.funnelId = `funnel_${idempotencyKeyHash.slice(0, 24)}`;
+    // Legacy records retain exact-input comparison; never admit a new command
+    // merely because its optional attribution was withdrawn.
+    const version = fingerprintVersion(existing, "measurementNormalizationVersion", 3);
+    requestFingerprint = await createRequestFingerprint({ commandId: COMMAND_ID, risk: RISK,
+      input: version >= 3 ? businessCommandInput(normalized) : normalized });
     if (existing && existing.requestFingerprint !== requestFingerprint && hasLegacyMeasurementSummary(existing)) {
       const submitted = payload.measurement || {};
       const entryRoute = limitString(submitted.entryRoute, "Entry route", 40);
@@ -437,10 +447,12 @@ export async function onRequest(context) {
         responseStatus: decision.status,
         safeSummaryJson: existing.requestSummaryJson
       });
-      return replayResponse(existing);
+      const response = replayResponse(existing);
+      return denied ? withoutMeasurementResponse(response) : response;
     }
     if (decision.action === "in_progress" && bookingPaymentEnabled(context.env)) {
-      return resumePreparedCheckout({ env: context.env, config, store, record: existing });
+      const response = await resumePreparedCheckout({ env: context.env, config, store, record: existing, measurementDenied: denied });
+      return denied ? withoutMeasurementResponse(response) : response;
     }
     if (decision.action !== "start") {
       const response = errorResponse(
@@ -560,7 +572,7 @@ export async function onRequest(context) {
         holdExpiresAt
       }
     });
-    await store.logEvent({
+    if (normalized.measurement) await store.logEvent({
       bookingId,
       eventType: "paid_plan_start",
       payload: {
@@ -606,7 +618,7 @@ export async function onRequest(context) {
           activeRelease: { releaseId: config.activeRelease.releaseId, offerId: config.activeRelease.offerId, offerVersion: config.activeRelease.offerVersion,
             termsSha256: config.activeRelease.termsSha256, intakeRouteIds: [...config.activeRelease.intakeRouteIds] } },
         intake: buildOriginalCrmIntake(normalized, slot, booking),
-        response: { ok: true, bookingId: booking.id, holdExpiresAt, funnelId: normalized.measurement.funnelId }
+        response: { ok: true, bookingId: booking.id, holdExpiresAt, ...(normalized.measurement ? { funnelId: normalized.measurement.funnelId } : {}) }
       };
       // No Session call is allowed until the original command is durable.
       recoveryPreparationAttempted = true;
@@ -632,7 +644,7 @@ export async function onRequest(context) {
       checkoutUrl: session.url,
       holdExpiresAt,
       sessionId: session.id,
-      funnelId: normalized.measurement.funnelId
+      ...(normalized.measurement ? { funnelId: normalized.measurement.funnelId } : {})
     };
     const crmIntake = buildOriginalCrmIntake(normalized, slot, booking);
     crmIntake.message += `\nStripe checkout session: ${session.id}`;

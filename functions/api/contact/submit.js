@@ -1,3 +1,4 @@
+import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput } from "../_lib/measurement-privacy.js";
 import {
   badRequest,
   conflict,
@@ -242,19 +243,22 @@ export async function onRequest(context) {
     idempotencyKeyHash = await hashIdempotencyKey(idempotencyKey);
 
     const payload = await readJson(context.request);
+    const denied = measurementDenied(context.request, payload);
+    if (denied) payload.sourcePage = privateSourcePage(payload.sourcePage, "/contact/");
     normalized = normalizePayload(payload);
+    const existing = await store.getIdempotencyRecord({ commandId: COMMAND_ID, idempotencyKeyHash });
+    const version = fingerprintVersion(existing, "businessFingerprintVersion", 1);
     requestFingerprint = await createRequestFingerprint({
       commandId: COMMAND_ID,
       risk: RISK,
-      input: normalized
-    });
-
-    const existing = await store.getIdempotencyRecord({
-      commandId: COMMAND_ID,
-      idempotencyKeyHash
+      input: version === 1 ? businessCommandInput(normalized) : normalized
     });
     const decision = getIdempotencyDecision(existing, requestFingerprint);
     if (decision.action === "replay") {
+      if (denied && existing.targetId && existing.targetType === "contact_inquiry") {
+        const eventType = `contact.measurement_withdrawn.${existing.targetId}`;
+        if (!await store.getLatestEventByType(eventType)) await store.logEvent({ eventType });
+      }
       await writeAudit(store, {
         commandId: COMMAND_ID,
         risk: RISK,
@@ -299,6 +303,7 @@ export async function onRequest(context) {
       idempotencyKeyHash,
       requestFingerprint,
       requestSummaryJson: createSafeJsonBody({
+        businessFingerprintVersion: 1,
         email: normalized.email,
         audience: normalized.audience,
         sourcePage: normalized.sourcePage

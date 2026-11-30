@@ -1,3 +1,4 @@
+import { privateCrmIntake } from "./measurement-privacy.js";
 import { relayWebsiteIntakeToAicCrm } from "./aic-crm.js";
 import { buildCrmAttribution } from "./crm-attribution.js";
 
@@ -56,7 +57,11 @@ async function attemptDelivery({ store, env, item }) {
     result = { ok: false, exhausted: true };
   } else {
     try {
-      result = await relayWebsiteIntakeToAicCrm(env, JSON.parse(claimed.payloadJson));
+      let payload = JSON.parse(claimed.payloadJson);
+      if (await store.getLatestEventByType(`contact.measurement_withdrawn.${claimed.inquiryId}`)) {
+        payload = privateCrmIntake(payload, "/contact/");
+      }
+      result = await relayWebsiteIntakeToAicCrm(env, payload);
     } catch (_error) {
       result = { ok: false, invalidPayload: true };
     }

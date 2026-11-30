@@ -1,3 +1,4 @@
+import { privateCrmIntake } from "./measurement-privacy.js";
 import { createBookingPaymentStore } from './booking-payment-store.js';
 import { bookingPaymentEnabled, buildBookingStartEvent, verifyCheckoutPaymentScope } from './booking-payment-reconciliation.js';
 import { sendCheckoutSessionCommand } from './stripe.js';
@@ -22,6 +23,19 @@ export function createCheckoutRecoveryStore(db) {
     AND i.stripe_idempotency_key=booking_checkout_commands.stripe_idempotency_key AND i.state IN ('prepared','session_created'))`;
   return {
     get,
+    async withdrawMeasurement(id) {
+      const original = await get(id);
+      if (!original) return;
+      // Keep the original financial command immutable. Privacy withdrawal is
+      // a separate durable operational fact, also honored by monitor recovery.
+      await query(`INSERT INTO booking_events(id,booking_id,event_type,payload_json,created_at)
+        SELECT ?,?,'measurement.withdrawn','{}',? WHERE NOT EXISTS
+        (SELECT 1 FROM booking_events WHERE booking_id=? AND event_type='measurement.withdrawn')`,
+        crypto.randomUUID(), original.booking_id, clock(), original.booking_id).run();
+    },
+    async measurementWithdrawn(bookingId) {
+      return !!await query("SELECT id FROM booking_events WHERE booking_id=? AND event_type='measurement.withdrawn' LIMIT 1", bookingId).first();
+    },
     async due(limit = 2, at = clock()) {
       return (await query(`SELECT idempotency_record_id FROM booking_checkout_commands
         WHERE state='prepared' OR (state='processing' AND lease_expires_at<=?) ORDER BY created_at LIMIT ?`,
@@ -93,10 +107,11 @@ function minimumSession(session, scope, context) {
     payment_method_types: types };
 }
 
-export async function resumePreparedCheckout({ env, config, store, record }) {
+export async function resumePreparedCheckout({ env, config, store, record, measurementDenied = false }) {
   const recovery = createCheckoutRecoveryStore(env.BOOKING_DB);
   let lease, original, session;
   try {
+    if (measurementDenied) await recovery.withdrawMeasurement(record.id);
     original = await recovery.get(record.id);
     if (!original) return attention('checkout_recovery_unprepared');
     if (original.request_fingerprint !== record.requestFingerprint) return attention('idempotency_conflict');
@@ -122,6 +137,10 @@ export async function resumePreparedCheckout({ env, config, store, record }) {
       session = minimumSession(await sendCheckoutSessionCommand(config, { body: lease.stripe_request_body,
         idempotencyKey: lease.stripe_idempotency_key, apiVersion: lease.stripe_api_version }), scope, context);
       if (!await recovery.checkpoint(lease, session)) return pending();
+    }
+    if (await recovery.measurementWithdrawn(context.booking.id)) {
+      context.intake = privateCrmIntake(context.intake, "/book/");
+      delete context.response.funnelId;
     }
     const intake = { ...context.intake, message: `${context.intake.message}\nStripe checkout session: ${session.id}` };
     const event = await buildBookingStartEvent({ scope, booking: context.booking, contract: context.contract, session, intake, at: lease.created_at });
