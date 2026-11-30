@@ -23,7 +23,7 @@ function createNode() {
   };
 }
 
-function runBookingStatus() {
+function runBookingStatus(denied = false) {
   const events = [];
   const storage = createStorage();
   const nodes = new Map([
@@ -46,6 +46,7 @@ function runBookingStatus() {
     location: new URL("https://aissistedconsulting.com/book/success/?session_id=cs_test_booking123"),
     localStorage: storage,
     AicAdsTracking: {
+      measurementDenied: () => denied,
       emit(eventName, payload) {
         events.push({ eventName, payload });
       }
@@ -69,7 +70,7 @@ function runBookingStatus() {
   });
 
   vm.runInContext(readFileSync("book/status.js", "utf8"), context);
-  return { context, events };
+  return { context, events, storage, nodes };
 }
 
 test("confirmed booking reports one stable Google conversion across reloads", async () => {
@@ -81,4 +82,12 @@ test("confirmed booking reports one stable Google conversion across reloads", as
   assert.equal(run.events.length, 1);
   assert.equal(run.events[0].eventName, "aic_booking_confirmed");
   assert.equal(run.events[0].payload.transaction_id, "cs_test_booking123");
+});
+
+test("denied confirmation displays the order without storing or sending its conversion ID", async () => {
+  const run = runBookingStatus(true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(run.nodes.get("state-pill").textContent, "Confirmed");
+  assert.equal(run.events.length, 0);
+  assert.equal(run.storage.getItem("aic_booking_confirmed:cs_test_booking123"), null);
 });

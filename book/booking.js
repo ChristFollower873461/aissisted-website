@@ -192,7 +192,9 @@
   }
 
   function measurementDenied() {
-    return globalThis.AicAdsTracking?.measurementDenied?.() ?? true;
+    return globalThis.AicAdsTracking?.measurementDenied?.() ??
+      (window.navigator?.globalPrivacyControl === true || window.AIC_REQUIRE_MEASUREMENT_CONSENT === true ||
+       document.body?.hasAttribute?.("data-lead-consent") === true);
   }
 
   function clearFunnel() {
@@ -508,7 +510,7 @@
       timer = setTimeout(() => controller.abort(), 30_000);
       dispatched = true;
       const response = await fetch("/api/book/create-checkout", {
-            referrerPolicy: "no-referrer",
+        referrerPolicy: "no-referrer",
         method: "POST", signal: controller.signal,
         headers: { "content-type": "application/json", accept: "application/json", "idempotency-key": pending.key },
         body: pending.bodyJson

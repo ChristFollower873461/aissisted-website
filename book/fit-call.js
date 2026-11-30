@@ -56,7 +56,7 @@
       requestStarted = true;
       const request = (async () => {
         const response = await fetch("/api/book/fit-call", {
-            referrerPolicy: "no-referrer",
+          referrerPolicy: "no-referrer",
           method: "POST",
           headers: { "content-type": "application/json" },
           body,
