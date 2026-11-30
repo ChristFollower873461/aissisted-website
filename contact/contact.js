@@ -70,7 +70,7 @@
     } catch (_) {
       // Attribution is optional and cannot prevent the enquiry from being sent.
     }
-    const payload = { ...fields, sourcePage };
+    const payload = { ...fields, sourcePage, ...(denied && { measurement: null }) };
     const attempt = { key: pending?.key || createIdempotencyKey(), body: JSON.stringify(payload), payload };
     // Keep uncertain requests in this page only, including when the user edits then reverts.
     pendingAttempts.set(signature, attempt);

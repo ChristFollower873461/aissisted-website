@@ -41,6 +41,7 @@
         routeId: data.get("routeId"),
         reason: data.get("summary"),
         sourcePage,
+        ...(globalThis.AicAdsTracking?.measurementDenied?.() && { measurement: null }),
         consentToSubmit: data.get("consentToSubmit") === "on",
         websiteLeaveBlank: data.get("websiteLeaveBlank")
       });

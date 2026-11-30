@@ -275,5 +275,6 @@ for (const mode of ["gpc", "denied"]) test(`submission excludes attribution unde
   const run = harness(() => Response.json(receipt), { tracking: privacy.tracking });
   await run.submit();
   assert.equal(run.requests[0].sourcePage, "/book/#fit-call");
+  assert.equal(run.requests[0].measurement, null);
   privacy.assertCleared();
 });

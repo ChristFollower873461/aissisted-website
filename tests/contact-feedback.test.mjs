@@ -367,6 +367,7 @@ for (const mode of ["gpc", "denied"]) test(`submission excludes attribution unde
     run.values.set("sourcePage", path);
     await run.submit();
     assert.equal(JSON.parse(run.requests[0].body).sourcePage, path);
+    assert.equal(JSON.parse(run.requests[0].body).measurement, null);
     privacy.assertCleared();
   }
 });
