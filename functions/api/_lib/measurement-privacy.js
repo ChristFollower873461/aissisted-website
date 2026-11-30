@@ -24,6 +24,11 @@ export function businessCommandInput(input) {
   return business;
 }
 
+export async function bookingMeasurementWithdrawn(db, bookingId) {
+  return !!await db.prepare("SELECT id FROM booking_events WHERE booking_id=? AND event_type=\u0027measurement.withdrawn\u0027 LIMIT 1")
+    .bind(bookingId).first();
+}
+
 export function privateCrmIntake(intake, fallbackPath) {
   return { ...intake, ...buildCrmAttribution({
     sourcePage: privateSourcePage(intake.sourcePage, fallbackPath), fallbackPath,

@@ -1,4 +1,4 @@
-import { privateCrmIntake } from "./measurement-privacy.js";
+import { bookingMeasurementWithdrawn, privateCrmIntake } from "./measurement-privacy.js";
 import { createBookingPaymentStore } from './booking-payment-store.js';
 import { bookingPaymentEnabled, buildBookingStartEvent, verifyCheckoutPaymentScope } from './booking-payment-reconciliation.js';
 import { sendCheckoutSessionCommand } from './stripe.js';
@@ -33,9 +33,7 @@ export function createCheckoutRecoveryStore(db) {
         (SELECT 1 FROM booking_events WHERE booking_id=? AND event_type='measurement.withdrawn')`,
         crypto.randomUUID(), original.booking_id, clock(), original.booking_id).run();
     },
-    async measurementWithdrawn(bookingId) {
-      return !!await query("SELECT id FROM booking_events WHERE booking_id=? AND event_type='measurement.withdrawn' LIMIT 1", bookingId).first();
-    },
+
     async due(limit = 2, at = clock()) {
       return (await query(`SELECT idempotency_record_id FROM booking_checkout_commands
         WHERE state='prepared' OR (state='processing' AND lease_expires_at<=?) ORDER BY created_at LIMIT ?`,
@@ -138,7 +136,7 @@ export async function resumePreparedCheckout({ env, config, store, record, measu
         idempotencyKey: lease.stripe_idempotency_key, apiVersion: lease.stripe_api_version }), scope, context);
       if (!await recovery.checkpoint(lease, session)) return pending();
     }
-    if (await recovery.measurementWithdrawn(context.booking.id)) {
+    if (await bookingMeasurementWithdrawn(env.BOOKING_DB, context.booking.id)) {
       context.intake = privateCrmIntake(context.intake, "/book/");
       delete context.response.funnelId;
     }

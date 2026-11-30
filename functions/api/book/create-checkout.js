@@ -434,6 +434,9 @@ export async function onRequest(context) {
     }
     const decision = getIdempotencyDecision(existing, requestFingerprint);
     if (decision.action === "replay") {
+      if (denied && context.env.BOOKING_DB) {
+        await createCheckoutRecoveryStore(context.env.BOOKING_DB).withdrawMeasurement(existing.id);
+      }
       await writeAudit(store, {
         commandId: COMMAND_ID,
         risk: RISK,

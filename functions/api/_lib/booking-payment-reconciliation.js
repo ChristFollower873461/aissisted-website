@@ -1,3 +1,4 @@
+import { bookingMeasurementWithdrawn, privateCrmIntake } from './measurement-privacy.js';
 import { canonicalBookingJson, hashBookingEventPayload, sealBookingEvent, verifyBookingEvent } from './booking-events.js';
 import { createBookingPaymentStore } from './booking-payment-store.js';
 import { readBookingPaymentFacts, resolveProviderBooking, verifyBookingProviderScope } from './booking-payment-provider.js';
@@ -123,6 +124,9 @@ export async function deliverBookingEvent({ env, event, timeoutMs = 3000 }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    if (event.intake && env.BOOKING_DB && await bookingMeasurementWithdrawn(env.BOOKING_DB, event.bookingId)) {
+      event = await sealBookingEvent({ ...event, intake: privateCrmIntake(event.intake, '/book/') });
+    }
     const response = await fetch(env.AIC_CRM_BOOKING_EVENTS_URL, {
       method: 'POST', redirect: 'manual', signal: controller.signal,
       headers: { 'content-type': 'application/json', accept: 'application/json',

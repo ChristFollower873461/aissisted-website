@@ -7,7 +7,7 @@ import { onRequest as availability } from '../functions/api/book/availability.js
 import { createCheckoutRecoveryStore, drainCheckoutRecovery } from '../functions/api/_lib/booking-checkout-recovery.js';
 import { getBookingStore } from '../functions/api/_lib/storage.js';
 import { createBookingPaymentStore } from '../functions/api/_lib/booking-payment-store.js';
-import { buildBookingStartEvent } from '../functions/api/_lib/booking-payment-reconciliation.js';
+import { buildBookingStartEvent, drainBookingPayments } from '../functions/api/_lib/booking-payment-reconciliation.js';
 import { sendCheckoutSessionCommand } from '../functions/api/_lib/stripe.js';
 import { getBookingConfig } from '../functions/api/_lib/config.js';
 import { createRequestFingerprint } from '../functions/api/_lib/transaction-safety.js';
@@ -166,3 +166,34 @@ for(const status of ['canceled','payment_failed','manual_review'])test(`changed 
 test('stale checkout command lease cannot atomically attach payment state or original response',async(t)=>{const h=await fixture(t);h.faults.attach=1;await h.send();const command=await h.row();const recovery=createCheckoutRecoveryStore(h.db);const stale=await recovery.claim(command.idempotency_record_id);await h.db.prepare("UPDATE booking_checkout_commands SET lease_expires_at='2000-01-01T00:00:00.000Z'").run();const current=await recovery.claim(command.idempotency_record_id);const context=JSON.parse(command.context_json),session=JSON.parse(command.session_json);const event=await buildBookingStartEvent({scope:JSON.parse(command.scope_json),booking:context.booking,contract:context.contract,session,intake:{...context.intake,message:context.intake.message+'\nStripe checkout session: '+session.id},at:command.created_at});await assert.rejects(()=>createBookingPaymentStore(h.db).attachStart({event,responseBody:{...context.response,checkoutUrl:session.url,sessionId:session.id},idempotencyRecordId:command.idempotency_record_id,recoveryLease:stale}),/checkout_attach_conflict/);assert.equal((await h.db.prepare('SELECT COUNT(*) AS n FROM booking_payment_state').first()).n,0);assert.equal((await h.db.prepare('SELECT COUNT(*) AS n FROM booking_crm_delivery').first()).n,0);assert.equal((await h.row()).lease_token,current.lease_token);assert.equal((await h.db.prepare('SELECT status FROM agent_idempotency_records').first()).status,'started');});
 
 test('persisted Session request deadline includes a stalled response body',async(t)=>{const original=globalThis.fetch;let signal;globalThis.fetch=async(_url,options)=>{signal=options.signal;return new Response(new ReadableStream({start(){}}));};t.after(()=>{globalThis.fetch=original;});t.mock.timers.enable({apis:['setTimeout']});const result=sendCheckoutSessionCommand({stripeSecretKey:'sk_test_synthetic'},{body:'mode=payment',idempotencyKey:'synthetic-original-command',apiVersion:'2026-06-24.dahlia'});const rejected=assert.rejects(result,/checkout_provider_deadline/);await Promise.resolve();t.mock.timers.tick(10_000);await rejected;assert.equal(signal.aborted,true);});
+
+test('lost checkout success then denied retry strips the queued event at CRM dispatch', async (t) => {
+  const h = await fixture(t);
+  const success = await h.send();
+  assert.equal(success.status, 200); // Response is lost before the client receives it.
+  const queued = JSON.parse((await h.db.prepare('SELECT payload_json FROM booking_crm_delivery').first()).payload_json);
+  assert.equal(queued.intake.utmSource, 'synthetic');
+  const replay = await h.send({ ...h.body, measurement: null, sourcePage: '/book/' });
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.replayed, true);
+  assert.equal(h.sessionCount(), 1);
+
+  let delivered;
+  const fixtureFetch = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    if (input !== h.env.AIC_CRM_BOOKING_EVENTS_URL) return fixtureFetch(input, options);
+    delivered = JSON.parse(options.body);
+    return Response.json({ ok: true, eventId: delivered.eventId, bookingId: delivered.bookingId,
+      acceptedRevision: delivered.bookingRevision, payloadHash: delivered.payloadHash });
+  };
+  const summary = await drainBookingPayments({ env: h.env, config: getBookingConfig(h.env, origin),
+    store: getBookingStore(h.env), receiptId: 'no-provider-receipt' });
+  assert.equal(summary.deliveries, 1);
+  assert.equal(summary.failures, 0);
+  assert.equal(delivered.eventId, queued.eventId);
+  assert.equal(delivered.checkoutSessionId, queued.checkoutSessionId);
+  assert.notEqual(delivered.payloadHash, queued.payloadHash);
+  assert.equal(delivered.intake.sourcePage, '/book/');
+  assert.equal(delivered.intake.utmSource, '');
+  assert.ok(!delivered.intake.sourceUrl.includes('?'));
+});
