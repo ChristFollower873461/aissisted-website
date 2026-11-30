@@ -187,3 +187,26 @@ test("SDK exceptions cannot block other conversions or escape the receipt handle
   await h.track("");
   assert.equal(h.openai().length, 2);
 });
+
+for (const mode of ["gpc", "denied", "allowed"]) {
+  test(`clean form URL with saved attribution: ${mode}`, async () => {
+    const { deniedAttribution } = await import("./denied-attribution.mjs");
+    const fixture = deniedAttribution(mode, false);
+    const source = fixture.tracking.attributionSourcePage("/contact/");
+    if (mode === "allowed") {
+      assert.match(source, /oppref=saved/);
+    } else {
+      assert.equal(source, "/contact/");
+      fixture.assertCleared();
+    }
+  });
+}
+
+test("explicit opt-out suppresses attribution and vendors even after a receipt", async () => {
+  const h = harness();
+  h.window.AIC_MEASUREMENT_OPT_OUT = true;
+  assert.equal(h.window.AicAdsTracking.attributionSourcePage("/contact/"), "/contact/");
+  await h.track();
+  assert.equal(h.scripts.length, 0);
+  assert.equal(h.events.length, 0);
+});

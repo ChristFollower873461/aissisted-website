@@ -86,14 +86,18 @@
   }
 
   function measurementDenied() {
-    return window.navigator?.globalPrivacyControl === true ||
+    return window.navigator?.globalPrivacyControl === true || window.AIC_MEASUREMENT_OPT_OUT === true;
+  }
+
+  function vendorMeasurementBlocked() {
+    return measurementDenied() ||
       (window.AIC_REQUIRE_MEASUREMENT_CONSENT === true ||
       document.body?.hasAttribute?.("data-lead-consent") === true) &&
       window.AicLeadTracking?.hasConsent?.() !== true;
   }
 
   function ensureGoogleTag() {
-    if (measurementDenied()) return false;
+    if (vendorMeasurementBlocked()) return false;
     if (isTrackingSuppressed()) {
       window.__aicTrackingSuppressed = "nonproduction_preview";
       return false;
@@ -274,7 +278,7 @@
   }
 
   function recordGoogleAdsConversion(eventName, payload, explicitLabel) {
-    if (isTrackingSuppressed() || measurementDenied()) return false;
+    if (isTrackingSuppressed() || vendorMeasurementBlocked()) return false;
     if (typeof window.gtag !== "function") return false;
 
     var conversion = normalizedConversionConfig(eventName, explicitLabel, payload);
@@ -319,7 +323,7 @@
 
     // Keep attribution and the return value available to forms, but do not
     // publish preview events to an existing SDK, data layer or tracking listener.
-    if (isTrackingSuppressed() || measurementDenied()) return payload;
+    if (isTrackingSuppressed() || vendorMeasurementBlocked()) return payload;
 
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);

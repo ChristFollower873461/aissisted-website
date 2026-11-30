@@ -61,7 +61,8 @@
 
   function getAttempt(fields, signature) {
     const pending = pendingAttempts.get(signature);
-    const denied = globalThis.AicAdsTracking?.measurementDenied?.() ?? true;
+    const denied = globalThis.AicAdsTracking?.measurementDenied?.() ??
+      (globalThis.navigator?.globalPrivacyControl === true || globalThis.AIC_MEASUREMENT_OPT_OUT === true);
     if (pending && !denied) return pending;
     const fallbackSourcePage = new FormData(form).get("sourcePage") || "/contact/";
     let sourcePage = fallbackSourcePage;

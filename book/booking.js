@@ -193,8 +193,7 @@
 
   function measurementDenied() {
     return globalThis.AicAdsTracking?.measurementDenied?.() ??
-      (window.navigator?.globalPrivacyControl === true || window.AIC_REQUIRE_MEASUREMENT_CONSENT === true ||
-       document.body?.hasAttribute?.("data-lead-consent") === true);
+      (window.navigator?.globalPrivacyControl === true || window.AIC_MEASUREMENT_OPT_OUT === true);
   }
 
   function clearFunnel() {
