@@ -64,10 +64,10 @@ async function harness({ tracking, storage = new Map(), now = Date.now(), form =
     clearTimeout: manualTimers ? (callback) => timers.delete(callback) : clearTimeout, console,
     Date: class extends Date { static now() { return now + elapsed; } },
     crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, "0")}`, subtle: crypto?.subtle },
-    sessionStorage: { getItem: (key) => storage.get(key) ?? null,
+    sessionStorage: { removeItem: (key) => storage.delete(key), getItem: (key) => storage.get(key) ?? null,
       setItem(key, value) { if (storageFails && key === storageKey) throw new Error("Synthetic storage blocked"); storage.set(key, String(value)); } },
     FormData: class { get(key) { return data[key] ?? ""; } },
-    AicAdsTracking: tracking || { attributionSourcePage: () => "/book/?utm_source=synthetic", emit() {} },
+    AicAdsTracking: tracking || { measurementDenied: () => false, attributionSourcePage: () => "/book/?utm_source=synthetic", emit() {} },
     async fetch(url, options) {
       if (url === "/api/book/availability?days=14") {
         const request = { url, ...options };
@@ -400,6 +400,31 @@ for (const mode of ["gpc", "denied"]) test(`submission excludes attribution unde
   const run = await harness({ tracking: privacy.tracking });
   run.select();
   await run.submit();
-  assert.equal(JSON.parse(run.requests[0].body).sourcePage, "/book/");
+  const body = JSON.parse(run.requests[0].body);
+  assert.equal(body.sourcePage, "/book/");
+  assert.equal(body.measurement, null);
+  assert.equal(run.saved().measurement, null);
+  assert.equal(run.storage.has("aic_paid_plan_funnel_v1"), false);
   privacy.assertCleared();
+});
+
+for (const reload of [false, true]) test(`withdrawal sanitizes an uncertain checkout; reload=${reload}`, async () => {
+  let denied = false;
+  const tracking = {
+    measurementDenied: () => denied,
+    attributionSourcePage: path => denied ? path : path + "?oppref=synthetic"
+  };
+  const first = await harness({ tracking, query: "entry_route=home&cta_id=home_hero_paid_plan" });
+  first.select();
+  await first.submit();
+  assert.equal(first.saved().measurement.ctaId, "home_hero_paid_plan");
+  denied = true;
+  const retry = reload ? await harness({ tracking, storage: first.storage }) : first;
+  await retry.submit();
+  const request = retry.requests.at(-1);
+  assert.equal(request.key, first.requests[0].key);
+  assert.equal(JSON.parse(request.body).sourcePage, "/book/");
+  assert.equal(JSON.parse(request.body).measurement, null);
+  assert.equal(retry.storage.has("aic_paid_plan_funnel_v1"), false);
+  assert.equal(retry.saved().measurement, null);
 });

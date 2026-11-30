@@ -391,6 +391,7 @@
   }
 
   window.AicAdsTracking = {
+    measurementDenied: measurementDenied,
     attributionSourcePage: attributionSourcePage,
     emit: emit,
     recordGoogleAdsConversion: recordGoogleAdsConversion,

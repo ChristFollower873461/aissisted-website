@@ -96,6 +96,7 @@ function harness(transport, { tracking, axonThrows = false, adsThrows = false, s
     },
     aissistedAxon: { trackGenerateLead: () => { tracks.axon += 1; if (axonThrows) throw new Error("Synthetic Axon failure"); } },
     AicAdsTracking: tracking || {
+      measurementDenied: () => false,
       attributionSourcePage: () => sourcePage,
       emit: () => { tracks.ads += 1; if (adsThrows) throw new Error("Synthetic Ads failure"); }
     }
@@ -368,4 +369,20 @@ for (const mode of ["gpc", "denied"]) test(`submission excludes attribution unde
     assert.equal(JSON.parse(run.requests[0].body).sourcePage, path);
     privacy.assertCleared();
   }
+});
+
+for (const path of ["/contact/", "/workflow-check/"]) test(`withdrawal strips a pending ${path} submission without rotating its key`, async () => {
+  let denied = false;
+  const tracking = {
+    measurementDenied: () => denied,
+    attributionSourcePage: fallback => denied ? fallback : fallback + "?oppref=synthetic"
+  };
+  const run = harness(() => response({}, 503), { tracking });
+  run.values.set("sourcePage", path);
+  await run.submit();
+  denied = true;
+  await run.submit();
+  assert.match(JSON.parse(run.requests[0].body).sourcePage, /oppref/);
+  assert.equal(JSON.parse(run.requests[1].body).sourcePage, path);
+  assert.equal(run.requests[0].key, run.requests[1].key);
 });
