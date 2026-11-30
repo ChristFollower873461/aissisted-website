@@ -23,16 +23,15 @@ const footerHTML=`<footer>
 <h4>Company</h4>
 <a href="${routes.services}">Services</a>
 <a href="${routes.industries}">Industries</a>
-<a href="${routes.pricing}">Pricing</a>
+<a href="${base}book/">Book a call</a>
 <a href="${routes.about}">About</a>
-<a href="${routes.caseStudies}">Case Studies</a>
+<a href="${base}small-business-ai-help/">Small business AI help</a>
 </div>
 <div class="footer-col">
 <h4>Resources</h4>
 <a href="${routes.contact}">Contact</a>
 <a href="mailto:pj@aissistedconsulting.com">pj@aissistedconsulting.com</a>
 <a href="${routes.contact}">Schedule a Consultation</a>
-<a href="${routes.pay}">₿ Pay with Bitcoin</a>
 <a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
 <a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
 <a href="https://www.linkedin.com/company/aissisted-consulting/" rel="noopener">LinkedIn</a>
