@@ -35,6 +35,7 @@ const footerHTML=`<footer>
 <a href="${routes.pay}">₿ Pay with Bitcoin</a>
 <a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
 <a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
+<a href="https://www.linkedin.com/company/aissisted-consulting/" rel="noopener">LinkedIn</a>
 </div>
 </div>
 <div class="footer-bottom">

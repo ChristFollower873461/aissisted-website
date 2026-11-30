@@ -17,6 +17,7 @@ import re
 import sys
 import threading
 import urllib.error
+import os
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,16 +31,32 @@ REDIRECTS = si.load_redirects()
 GONE, BLOCKED = si.middleware_sets()
 
 
+def safe_path(rel: str) -> Path | None:
+    """Map a URL path to a file under ROOT, refusing anything that escapes ROOT (local test server only)."""
+    base = os.path.normpath(str(ROOT))
+    full = os.path.normpath(os.path.join(base, rel.lstrip("/")))
+    if full != base and not full.startswith(base + os.sep):
+        return None
+    return Path(full)
+
+
 def resolve_file(path: str) -> Path | None:
-    p = ROOT / path.lstrip("/")
+    p = safe_path(path)
+    if p is None:
+        return None
     if path.endswith("/"):
-        f = p / "index.html"
-        return f if f.is_file() else None
+        f = safe_path(path + "index.html")
+        return f if f is not None and f.is_file() else None
     if p.is_file():
         return p
-    if (ROOT / (path.lstrip("/") + ".html")).is_file():
-        return ROOT / (path.lstrip("/") + ".html")
+    h = safe_path(path + ".html")
+    if h is not None and h.is_file():
+        return h
     return None
+
+
+def clean_header(value: str) -> str:
+    return value.replace("\r", "").replace("\n", "")
 
 
 class PagesHandler(SimpleHTTPRequestHandler):
@@ -49,7 +66,7 @@ class PagesHandler(SimpleHTTPRequestHandler):
     def _send(self, code: int, location: str | None = None, body: bytes = b"") -> None:
         self.send_response(code)
         if location:
-            self.send_header("Location", location)
+            self.send_header("Location", clean_header(location))
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         if self.command != "HEAD":
@@ -68,9 +85,11 @@ class PagesHandler(SimpleHTTPRequestHandler):
         f = resolve_file(path)
         if f is None:
             # Pages: /x/ with only x.html serves it; /x with only x/index.html redirects to /x/.
-            if not path.endswith("/") and (ROOT / path.lstrip("/") / "index.html").is_file():
+            idx = safe_path(path.rstrip("/") + "/index.html")
+            if not path.endswith("/") and idx is not None and idx.is_file():
                 return self._send(308, path + "/")
-            if path.endswith("/") and (ROOT / (path.strip("/") + ".html")).is_file():
+            htm = safe_path(path.strip("/") + ".html")
+            if path.endswith("/") and htm is not None and htm.is_file():
                 return self._send(308, path.rstrip("/"))
             return self._send(404)
         if f.suffix == ".html" and path.endswith(".html"):

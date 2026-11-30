@@ -13,6 +13,7 @@ Re-run it after any generator (e.g. scripts/build-industry-pages.mjs) rewrites p
 from __future__ import annotations
 
 import json
+from urllib.parse import urlparse
 import re
 import sys
 from pathlib import Path
@@ -26,8 +27,15 @@ BUSINESS_ID = ENTITY["@id"]
 ORG_TYPES = {"Organization", "LocalBusiness", "ProfessionalService", "Corporation"}
 
 GBP_URL = ENTITY["hasMap"]
-FACEBOOK_URL = next(u for u in ENTITY["sameAs"] if "facebook.com" in u)
+def _host(u):
+    return (urlparse(u).hostname or "").lower()
+
+
+FACEBOOK_URL = next(u for u in ENTITY["sameAs"] if _host(u) in ("facebook.com", "www.facebook.com"))
+LINKEDIN_URL = next((u for u in ENTITY["sameAs"] if _host(u) in ("linkedin.com", "www.linkedin.com")), None)
 PROFILE_LINKS = [(GBP_URL, "Google Business Profile"), (FACEBOOK_URL, "Facebook Page")]
+if LINKEDIN_URL:
+    PROFILE_LINKS.append((LINKEDIN_URL, "LinkedIn"))
 
 LABELS = {
     "/": "Home",
