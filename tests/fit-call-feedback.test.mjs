@@ -1,3 +1,4 @@
+import { deniedAttribution } from "./denied-attribution.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -267,4 +268,12 @@ test("Fit Call uses its source fallback when the optional attribution helper thr
   assert.equal(run.resetCount, 1);
   assert.equal(run.button.disabled, false);
   assert.equal(run.timerCount, 0);
+});
+
+for (const mode of ["gpc", "denied"]) test(`submission excludes attribution under ${mode}`, async () => {
+  const privacy = deniedAttribution(mode);
+  const run = harness(() => Response.json(receipt), { tracking: privacy.tracking });
+  await run.submit();
+  assert.equal(run.requests[0].sourcePage, "/book/#fit-call");
+  privacy.assertCleared();
 });

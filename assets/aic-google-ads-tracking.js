@@ -151,6 +151,16 @@
   }
 
   function currentTouch() {
+    if (measurementDenied()) {
+      ["localStorage", "sessionStorage"].forEach(function (storage) {
+        try {
+          window[storage].removeItem(STORAGE_KEY);
+        } catch (_error) {
+          // Storage may be unavailable; never return attribution on denial.
+        }
+      });
+      return {};
+    }
     var params = new URLSearchParams(window.location.search);
     var touch = {};
 
@@ -164,11 +174,11 @@
     if (Object.keys(touch).length) {
       touch.captured_at = new Date().toISOString();
       touch.landing_path = window.location.pathname;
-      if (!measurementDenied()) writeStoredTouch(touch);
+      writeStoredTouch(touch);
       return touch;
     }
 
-    return measurementDenied() ? {} : readStoredTouch();
+    return readStoredTouch();
   }
 
   function safeRelativePath(value, fallbackPath) {

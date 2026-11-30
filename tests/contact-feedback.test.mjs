@@ -1,3 +1,4 @@
+import { deniedAttribution } from "./denied-attribution.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -38,7 +39,7 @@ async function flush() {
   for (let i = 0; i < 24; i += 1) await Promise.resolve();
 }
 
-function harness(transport, { axonThrows = false, adsThrows = false, search = "", initialAudience = initialValues.audience } = {}) {
+function harness(transport, { tracking, axonThrows = false, adsThrows = false, search = "", initialAudience = initialValues.audience } = {}) {
   const values = new Map(Object.entries(initialValues));
   values.set("audience", initialAudience);
   const status = { className: "contact-submit-status", textContent: "" };
@@ -94,7 +95,7 @@ function harness(transport, { axonThrows = false, adsThrows = false, search = ""
       return transport(requests.length);
     },
     aissistedAxon: { trackGenerateLead: () => { tracks.axon += 1; if (axonThrows) throw new Error("Synthetic Axon failure"); } },
-    AicAdsTracking: {
+    AicAdsTracking: tracking || {
       attributionSourcePage: () => sourcePage,
       emit: () => { tracks.ads += 1; if (adsThrows) throw new Error("Synthetic Ads failure"); }
     }
@@ -356,4 +357,15 @@ test("explicit validation rejection retains form data without claiming receipt",
   assert.equal(run.timerCount, 0);
   assert.equal(run.storageCalls, 0);
   assert.deepEqual(run.tracks, { axon: 0, ads: 0 });
+});
+
+for (const mode of ["gpc", "denied"]) test(`submission excludes attribution under ${mode}`, async () => {
+  for (const path of ["/contact/", "/workflow-check/"]) {
+    const privacy = deniedAttribution(mode);
+    const run = harness(() => response(receipt()), { tracking: privacy.tracking });
+    run.values.set("sourcePage", path);
+    await run.submit();
+    assert.equal(JSON.parse(run.requests[0].body).sourcePage, path);
+    privacy.assertCleared();
+  }
 });

@@ -1,3 +1,4 @@
+import { deniedAttribution } from "./denied-attribution.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -42,7 +43,7 @@ function node(onFocus = () => {}) {
     setAttribute(key, value) { attributes.set(key, String(value)); }, getAttribute(key) { return attributes.get(key) ?? null; },
     removeAttribute(key) { attributes.delete(key); }, querySelector() { return null; } };
 }
-async function harness({ storage = new Map(), now = Date.now(), form = values, storageFails = false, manualTimers = false, crypto = webcrypto, checkout = unavailable, availability = available, query = "" } = {}) {
+async function harness({ tracking, storage = new Map(), now = Date.now(), form = values, storageFails = false, manualTimers = false, crypto = webcrypto, checkout = unavailable, availability = available, query = "" } = {}) {
   const nodes = new Map(); const requests = []; const timers = new Map(); const data = { ...form }; const availabilityRequests = []; let sequence = 0; let elapsed = 0;
   const requestStarted = deferredSignal();
   const focusNode = (value) => { document.activeElement = value; };
@@ -66,7 +67,7 @@ async function harness({ storage = new Map(), now = Date.now(), form = values, s
     sessionStorage: { getItem: (key) => storage.get(key) ?? null,
       setItem(key, value) { if (storageFails && key === storageKey) throw new Error("Synthetic storage blocked"); storage.set(key, String(value)); } },
     FormData: class { get(key) { return data[key] ?? ""; } },
-    AicAdsTracking: { attributionSourcePage: () => "/book/?utm_source=synthetic", emit() {} },
+    AicAdsTracking: tracking || { attributionSourcePage: () => "/book/?utm_source=synthetic", emit() {} },
     async fetch(url, options) {
       if (url === "/api/book/availability?days=14") {
         const request = { url, ...options };
@@ -392,4 +393,13 @@ test("invalid saved slot timezone fails closed without discarding the original k
   const second = await harness({ storage: first.storage });
   await second.submit(); assert.equal(second.requests.length, 0);
   assert.equal(second.nodes.get("booking-submit").disabled, true); assert.equal(second.saved().key, saved.key);
+});
+
+for (const mode of ["gpc", "denied"]) test(`submission excludes attribution under ${mode}`, async () => {
+  const privacy = deniedAttribution(mode);
+  const run = await harness({ tracking: privacy.tracking });
+  run.select();
+  await run.submit();
+  assert.equal(JSON.parse(run.requests[0].body).sourcePage, "/book/");
+  privacy.assertCleared();
 });
