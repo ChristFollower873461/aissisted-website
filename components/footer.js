@@ -33,6 +33,8 @@ const footerHTML=`<footer>
 <a href="mailto:pj@aissistedconsulting.com">pj@aissistedconsulting.com</a>
 <a href="${routes.contact}">Schedule a Consultation</a>
 <a href="${routes.pay}">₿ Pay with Bitcoin</a>
+<a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
+<a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
 </div>
 </div>
 <div class="footer-bottom">
