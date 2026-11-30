@@ -124,7 +124,7 @@ export async function deliverBookingEvent({ env, event, timeoutMs = 3000 }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    if (event.intake && env.BOOKING_DB && await bookingMeasurementWithdrawn(env.BOOKING_DB, event.bookingId)) {
+    if (event.intake && await bookingMeasurementWithdrawn(env.BOOKING_DB, event.bookingId)) {
       event = await sealBookingEvent({ ...event, intake: privateCrmIntake(event.intake, '/book/') });
     }
     const response = await fetch(env.AIC_CRM_BOOKING_EVENTS_URL, {

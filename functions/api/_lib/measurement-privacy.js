@@ -25,7 +25,7 @@ export function businessCommandInput(input) {
 }
 
 export async function bookingMeasurementWithdrawn(db, bookingId) {
-  return !!await db.prepare("SELECT id FROM booking_events WHERE booking_id=? AND event_type=\u0027measurement.withdrawn\u0027 LIMIT 1")
+  return !!await db.prepare("SELECT id FROM booking_events WHERE booking_id=? AND event_type='measurement.withdrawn' LIMIT 1")
     .bind(bookingId).first();
 }
 

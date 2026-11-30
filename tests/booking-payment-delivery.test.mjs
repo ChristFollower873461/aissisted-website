@@ -5,7 +5,9 @@ import { bookingPaymentEnabled, bookingPaymentScope, buildBookingStartEvent, del
 import { canonicalBookingJson, verifyBookingEvent } from '../functions/api/_lib/booking-events.js';
 
 const event = JSON.parse(fs.readFileSync(new URL('./fixtures/booking-event-v1.json', import.meta.url)));
-const env = { BOOKING_DB: {}, AIC_CRM_BOOKING_EVENTS_ENABLED: 'true',
+// Transport fixtures have no recorded withdrawal. The D1 recovery suite covers denial.
+const noWithdrawalDb = { prepare: () => ({ bind: () => ({ first: async () => null }) }) };
+const env = { BOOKING_DB: noWithdrawalDb, AIC_CRM_BOOKING_EVENTS_ENABLED: 'true',
   AIC_CRM_BOOKING_EVENTS_SOURCE_ENVIRONMENT: 'staging', AIC_CRM_BOOKING_EVENTS_PROVIDER_ACCOUNT_ID: 'acct_synthetic',
   AIC_CRM_BOOKING_EVENTS_URL: 'https://crm.example.test/intake/website/booking-events', AIC_CRM_BOOKING_EVENTS_TOKEN: 'synthetic-only' };
 const config = { stripeExpectedLivemode: false };
