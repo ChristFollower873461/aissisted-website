@@ -1,0 +1,22 @@
+/* Shared, static Google review excerpts. Keep readable without JavaScript. */
+.customer-reviews-rating { margin: 0 0 12px; }
+.customer-reviews-note { margin: 0 0 32px; color: var(--muted); font-size: 0.82rem; }
+.customer-reviews-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.customer-review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--ink-2);
+}
+.customer-review blockquote { margin: 0 0 24px; }
+.customer-review blockquote p { margin: 0; line-height: 1.8; }
+.customer-review figcaption { color: var(--gold-2); font-size: 0.82rem; }
+.customer-review figcaption span { color: var(--muted); }
+.customer-reviews-action { display: inline-block; margin-top: 28px; }
+@media (max-width: 760px) {
+  .customer-reviews-grid { grid-template-columns: 1fr; }
+}
