@@ -9,22 +9,31 @@ function safeLimit(value, maxLength) {
   return cleanString(value).slice(0, maxLength);
 }
 
+const TRACKING_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
+  "gclid", "fbclid", "gbraid", "wbraid", "msclkid", "oppref"];
+
 export function normalizeCrmSourcePage(value, fallbackPath = "/") {
-  const fallback = cleanString(fallbackPath).startsWith("/") ? cleanString(fallbackPath) : "/";
-  const raw = cleanString(value);
-  if (!raw) return fallback;
-
-  if (raw.startsWith("/") && !raw.startsWith("//")) {
-    return safeLimit(raw, 500);
+  function sanitize(raw) {
+    const text = cleanString(raw);
+    if (!text || text.startsWith("//") || text.includes("\\")) return null;
+    const parsed = new URL(text, SITE_ORIGIN);
+    if (parsed.origin !== SITE_ORIGIN) return null;
+    // Preserve complete encoded allowlisted pairs, never raw arbitrary search/hash.
+    if (parsed.pathname.length > MAX_CRM_URL_LENGTH) return null;
+    let page = parsed.pathname;
+    for (const pair of parsed.search.slice(1).split("&")) {
+      if (!pair) continue;
+      const key = [...new URLSearchParams(pair).keys()][0];
+      if (!TRACKING_KEYS.includes(key)) continue;
+      const next = page + (page.includes("?") ? "&" : "?") + pair;
+      if (next.length <= MAX_CRM_URL_LENGTH) page = next;
+    }
+    // Only this fixed, public form label is supported; arbitrary fragments are private.
+    if (parsed.hash === "#fit-call" && page.length + 9 <= MAX_CRM_URL_LENGTH) page += "#fit-call";
+    return page;
   }
-
-  try {
-    const parsed = new URL(raw);
-    if (parsed.origin !== SITE_ORIGIN) return fallback;
-    return safeLimit(`${parsed.pathname}${parsed.search}`, 500);
-  } catch (error) {
-    return fallback;
-  }
+  try { const page = sanitize(value); if (page) return page; } catch (_) {}
+  try { return sanitize(fallbackPath) || "/"; } catch (_) { return "/"; }
 }
 
 function boundedSourceUrl(url) {
@@ -86,20 +95,13 @@ export function buildCrmAttribution({
 } = {}) {
   let normalizedSourcePage = normalizeCrmSourcePage(sourcePage, fallbackPath);
   const sourceUrl = new URL(normalizedSourcePage, SITE_ORIGIN);
-  const allowed = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
-    "gclid", "fbclid", "gbraid", "wbraid", "msclkid", "oppref"]);
-  let filtered = false;
-  for (const key of [...sourceUrl.searchParams.keys()]) {
-    if (!allowed.has(key)) { sourceUrl.searchParams.delete(key); filtered = true; }
-  }
-  if (filtered) normalizedSourcePage = safeLimit(sourceUrl.pathname + sourceUrl.search + sourceUrl.hash, 500);
   const params = sourceUrl.searchParams;
   const stored = normalizeFirstTouch(firstTouch);
   // Use one coherent touch, never mix current campaign fields with an older one.
-  const current = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"]
+  const current = TRACKING_KEYS
     .some(key => cleanString(params.get(key)));
   const value = key => current ? params.get(key) : stored?.[key];
-  const landingPage = `${sourceUrl.origin}${sourceUrl.pathname}`;
+  const landingPage = normalizedSourcePage.split("#")[0];
 
   return {
     sourceUrl: boundedSourceUrl(sourceUrl),

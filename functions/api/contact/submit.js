@@ -1,4 +1,4 @@
-import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
+import { normalizeFirstTouch, normalizeCrmSourcePage } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput } from "../_lib/measurement-privacy.js";
 import {
   badRequest,
@@ -27,7 +27,6 @@ import {
   normalizeContactAudience,
   normalizeContactMessage,
   normalizeEmail,
-  normalizeRelativePath,
   normalizeWhitespace,
   sha256Hex
 } from "../_lib/transaction-safety.js";
@@ -186,9 +185,9 @@ function normalizePayload(payload) {
   const message = normalizeWhitespace(
     limitString(payload.message, "Message", FIELD_LIMITS.message)
   );
-  const sourcePage = normalizeRelativePath(
+  const sourcePage = normalizeCrmSourcePage(
     limitString(payload.sourcePage, "Source page", FIELD_LIMITS.sourcePage),
-    FIELD_LIMITS.sourcePage
+    "/contact/"
   );
 
   if (!name || !email || !message) {

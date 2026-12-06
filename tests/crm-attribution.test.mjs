@@ -49,11 +49,16 @@ test("overflow preserves encoded path and complete parameters without corrupting
 });
 
 for (const sourcePage of ["/" + "p".repeat(499), "/" + "é".repeat(100)]) {
-  test(`an over-budget pathname leaves optional URLs empty (${sourcePage.length} source characters)`, () => {
+  test(`an over-budget absolute URL is omitted or uses a bounded fallback (${sourcePage.length} source characters)`, () => {
     const attribution = buildCrmAttribution({ sourcePage, fallbackPath: "/book/" });
     assert.ok(new URL(sourcePage, ORIGIN).href.length > 500);
-    assert.equal(attribution.sourceUrl, "");
-    assert.equal(attribution.landingPage, "");
-    assert.equal(attribution.sourcePage, sourcePage);
+    if (new URL(sourcePage, ORIGIN).pathname.length > 500) {
+      assert.equal(attribution.sourcePage, "/book/");
+      assert.equal(attribution.sourceUrl, ORIGIN + "/book/");
+    } else {
+      assert.equal(attribution.sourceUrl, "");
+      assert.equal(attribution.sourcePage, sourcePage);
+    }
+    assert.equal(attribution.landingPage, attribution.sourcePage);
   });
 }

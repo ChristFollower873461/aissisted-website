@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { buildCrmAttribution, normalizeFirstTouch } from "../functions/api/_lib/crm-attribution.js";
+import { buildCrmAttribution, normalizeFirstTouch, normalizeCrmSourcePage } from "../functions/api/_lib/crm-attribution.js";
 import { businessCommandInput, privateCrmIntake } from "../functions/api/_lib/measurement-privacy.js";
 import { createContactInquiryWithCrmDelivery } from "../functions/api/_lib/contact-crm-delivery.js";
 
@@ -133,4 +133,53 @@ test("real source-page helper is stable when first touch expires and legacy touc
   store.set(key,JSON.stringify(touch({first_seen_at:new Date(Date.now()-31*86400000).toISOString()})));
   assert.equal(api.read(),null);
   assert.equal(api.sourcePage("/book/"),before);
+});
+
+
+test("all source normalizer entry points reject arbitrary query fields and fragments", async () => {
+  for (const path of ["/", "/contact/", "/workflow-check/", "/book/"]) {
+    const raw = path + "?private=PRIVATE_VALUE&email=EMAIL_VALUE&token=TOKEN_VALUE&utm_source=test#SECRET_FRAGMENT";
+    assert.equal(normalizeCrmSourcePage(raw), path + "?utm_source=test");
+    assert.equal(normalizeCrmSourcePage("", raw), path + "?utm_source=test");
+    const browser = run(raw);
+    const firstTouch = browser.read();
+    const sourcePage = browser.sourcePage(path);
+    const crm = buildCrmAttribution({sourcePage:raw, firstTouch});
+    const durable = await createContactInquiryWithCrmDelivery({store:{createContactInquiry:async x=>x},
+      input:{sourcePage:raw,firstTouch}, kind:path === "/book/" ? "fit_call" : "contact"});
+    for (const output of [JSON.stringify({sourcePage,firstTouch}), JSON.stringify(crm), durable.crmDelivery.payloadJson]) {
+      for (const secret of ["PRIVATE_VALUE","EMAIL_VALUE","TOKEN_VALUE","SECRET_FRAGMENT"]) assert.ok(!output.includes(secret));
+    }
+    for (const value of [sourcePage, crm.sourcePage, crm.sourceUrl, crm.landingPage]) assert.ok(value.length <= 500);
+  }
+});
+test("all legacy click identifiers capture and current click-only campaigns win coherently", () => {
+  for (const key of ["gbraid","wbraid","msclkid","oppref"]) {
+    const api = run("/?"+key+"=click");
+    assert.equal(api.read()[key],"click");
+    assert.equal(new URL(buildCrmAttribution({sourcePage:"/book/",firstTouch:api.read()}).landingPage, "https://aissistedconsulting.com").searchParams.get(key),"click");
+    const current = buildCrmAttribution({sourcePage:"/book/?"+key+"=new",firstTouch:touch()});
+    assert.equal(new URL(current.sourceUrl).searchParams.get(key),"new");
+    assert.equal(current.utmSource,"");
+  }
+});
+test("workflow path and fixed fit-call label survive without exposing arbitrary hashes", () => {
+  assert.equal(run("/?utm_source=test#SECRET").sourcePage("/workflow-check/"),"/workflow-check/?utm_source=test");
+  assert.equal(run("/book/#SECRET").sourcePage("/book/#fit-call"),"/book/#fit-call");
+  assert.equal(buildCrmAttribution({sourcePage:"/book/#fit-call"}).sourcePage,"/book/#fit-call");
+});
+test("source-page calls erase both legacy stores under GPC and opt-out on all forms", () => {
+  for (const flag of ["gpc","optOut"]) for (const path of ["/contact/","/workflow-check/","/book/","/book/#fit-call"]) {
+    const local = new Map(), session = new Map();
+    const storage = map => ({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
+    const context = vm.createContext({URLSearchParams, location:new URL(path,"https://aissistedconsulting.com"),
+      navigator:{},localStorage:storage(local),sessionStorage:storage(session)});
+    vm.runInContext(code,context);
+    local.set("aic_last_touch","legacy"); session.set("aic_last_touch","legacy");
+    local.set(key,JSON.stringify(touch()));
+    if (flag === "gpc") context.navigator.globalPrivacyControl = true;
+    else context.AIC_MEASUREMENT_OPT_OUT = true;
+    assert.equal(context.AicFirstTouch.sourcePage(path),path);
+    assert.equal(local.size,0); assert.equal(session.size,0);
+  }
 });

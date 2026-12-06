@@ -287,9 +287,7 @@ for (const formType of ["checkout", "fit-call"]) {
       assert.equal(attribution.utmMedium, "cpc");
       assert.equal(attribution.utmCampaign, "synthetic-campaign");
       assert.equal(attribution.gclid, SYNTHETIC_CLICK_ID);
-      assert.equal(attribution.landingPage, attributionMode === "stored-landing"
-        ? "https://aissistedconsulting.com/small-business-ai-help/"
-        : "https://aissistedconsulting.com/book/");
+      assert.equal(attribution.landingPage, request.sourcePage.split("#")[0]);
       if (formType === "fit-call") {
         assert.equal(attribution.qualificationStatus, "unknown");
         assert.equal(attribution.consent, true);
@@ -405,3 +403,17 @@ test("fit-call measurement denial ignores injected first touch", async () => {
   assert.equal(result.utmSource, "");
   assert.equal(result.firstSeenAt, "");
 });
+
+for (const formType of ['checkout','fit-call']) {
+  test(formType+' server removes crafted query secrets and preserves private fit-call label', async () => {
+    const request = await submitForm(formType,'missing-tracker');
+    request.sourcePage = '/book/?private=PRIVATE_VALUE&email=EMAIL_VALUE&token=TOKEN_VALUE&utm_source=test#fit-call';
+    const result = await relayAttribution(formType,request);
+    assert.equal(result.sourcePage,'/book/?utm_source=test#fit-call');
+    assert.ok(!/PRIVATE_VALUE|EMAIL_VALUE|TOKEN_VALUE/.test(JSON.stringify(result)));
+    if (formType === 'fit-call') {
+      request.measurement = null;
+      assert.equal((await relayAttribution(formType,request)).sourcePage,'/book/#fit-call');
+    }
+  });
+}

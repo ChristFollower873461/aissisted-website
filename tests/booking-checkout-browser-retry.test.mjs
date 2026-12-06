@@ -43,7 +43,7 @@ function node(onFocus = () => {}) {
     setAttribute(key, value) { attributes.set(key, String(value)); }, getAttribute(key) { return attributes.get(key) ?? null; },
     removeAttribute(key) { attributes.delete(key); }, querySelector() { return null; } };
 }
-async function harness({ tracking, storage = new Map(), now = Date.now(), form = values, storageFails = false, manualTimers = false, crypto = webcrypto, checkout = unavailable, availability = available, query = "" } = {}) {
+async function harness({ tracking, realFirstTouch = false, localStorage = new Map(), storage = new Map(), now = Date.now(), form = values, storageFails = false, manualTimers = false, crypto = webcrypto, checkout = unavailable, availability = available, query = "" } = {}) {
   const nodes = new Map(); const requests = []; const timers = new Map(); const data = { ...form }; const availabilityRequests = []; let sequence = 0; let elapsed = 0;
   const requestStarted = deferredSignal();
   const focusNode = (value) => { document.activeElement = value; };
@@ -64,6 +64,8 @@ async function harness({ tracking, storage = new Map(), now = Date.now(), form =
     clearTimeout: manualTimers ? (callback) => timers.delete(callback) : clearTimeout, console,
     Date: class extends Date { static now() { return now + elapsed; } },
     crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, "0")}`, subtle: crypto?.subtle },
+    localStorage: { removeItem: (key) => localStorage.delete(key), getItem: (key) => localStorage.get(key) ?? null,
+      setItem: (key, value) => localStorage.set(key, String(value)) },
     sessionStorage: { removeItem: (key) => storage.delete(key), getItem: (key) => storage.get(key) ?? null,
       setItem(key, value) { if (storageFails && key === storageKey) throw new Error("Synthetic storage blocked"); storage.set(key, String(value)); } },
     FormData: class { get(key) { return data[key] ?? ""; } },
@@ -82,6 +84,7 @@ async function harness({ tracking, storage = new Map(), now = Date.now(), form =
     }
   });
   context.window = context;
+  if (realFirstTouch) vm.runInContext(readFileSync(new URL("../assets/aic-first-touch.js", import.meta.url), "utf8"), context);
   vm.runInContext(source, context);
   await flush();
   return { nodes, buttons, data, requests, availabilityRequests, storage, context, location, flush,
@@ -296,10 +299,13 @@ test("reload restores only public booking context and requires matching re-enter
   assert.equal(second.requests[0].key, first.requests[0].key); assert.equal(second.requests[0].body, first.requests[0].body);
 });
 
-test("a changed attribution URL on reload must match the original fingerprint before a retry", async () => {
+test("a changed attribution URL on reload cannot block the original business retry", async () => {
   const first = await harness(); first.select(); await first.submit();
   const second = await harness({ storage: first.storage }); second.context.AicAdsTracking.attributionSourcePage = () => "/book/?utm_source=different";
-  await second.submit(); assert.equal(second.requests.length, 0); assert.equal(second.saved().key, first.saved().key);
+  await second.submit(); assert.equal(second.requests.length, 1);
+  assert.equal(second.requests[0].key, first.requests[0].key);
+  assert.equal(JSON.parse(second.requests[0].body).sourcePage, "/book/?utm_source=different");
+  assert.equal(second.saved().key, first.saved().key);
 });
 
 test("booking attribution change on reload cannot rewrite an uncertain checkout request", async () => {
@@ -429,15 +435,43 @@ for (const reload of [false, true]) test(`withdrawal sanitizes an uncertain chec
   assert.equal(retry.saved().measurement, null);
 });
 
-test("first-touch expiry or replacement after reload cannot block the original checkout retry", async () => {
-  const first = await harness();
-  first.context.AicFirstTouch = { read: () => ({utm_source:"chatgpt",landing_page:"/?utm_source=chatgpt",first_seen_at:new Date().toISOString()}) };
+for (const replacement of [false, true]) test(`real first-touch helper expiry across reload preserves retry identity; replacement=${replacement}`, async () => {
+  const now = Date.now();
+  const ttl = 30 * 24 * 60 * 60 * 1000;
+  const localStorage = new Map([["aic_first_touch_v1", JSON.stringify({
+    utm_source: "chatgpt", landing_page: "/?utm_source=chatgpt",
+    first_seen_at: new Date(now - ttl + 1000).toISOString()
+  })]]);
+  const first = await harness({ realFirstTouch: true, localStorage, now, query: "utm_source=chatgpt" });
   first.select(); await first.submit();
-  for (const touch of [null, {utm_source:"other",landing_page:"/?utm_source=other",first_seen_at:new Date().toISOString()}]) {
-    const retry = await harness({storage:first.storage});
-    retry.context.AicFirstTouch = {read:()=>touch};
-    await retry.submit();
-    assert.equal(retry.requests.length,1);
-    assert.equal(retry.requests[0].key,first.requests[0].key);
+  const original = JSON.parse(first.requests[0].body);
+  assert.equal(original.firstTouch.utm_source, "chatgpt");
+  assert.match(original.sourcePage, /utm_source=chatgpt/);
+
+  // The attribution TTL expires, not the 23-hour checkout recovery window.
+  // A fresh VM runs the production helper against the same browser stores.
+  const retry = await harness({ realFirstTouch: true, localStorage, storage: first.storage, now: now + 2000,
+    query: replacement ? "utm_source=other" : "" });
+  await retry.submit();
+  assert.equal(retry.requests.length, 1, retry.status());
+  assert.equal(retry.requests[0].key, first.requests[0].key);
+  assert.equal(retry.saved().fingerprint, first.saved().fingerprint);
+  const retried = JSON.parse(retry.requests[0].body);
+  assert.notEqual(retried.sourcePage, original.sourcePage);
+  if (replacement) {
+    assert.equal(retried.firstTouch.utm_source, "other");
+    assert.notEqual(retried.firstTouch.first_seen_at, original.firstTouch.first_seen_at);
+  } else {
+    assert.equal(retried.firstTouch, undefined);
+    assert.equal(localStorage.has("aic_first_touch_v1"), false);
   }
+});
+
+test("business fingerprints exclude measurement as well as first-touch and source URLs", async () => {
+  const first = await harness({ query: "entry_route=home&cta_id=home_hero_paid_plan" });
+  const other = await harness({ query: "entry_route=contact&cta_id=contact_aside_paid_plan" });
+  other.context.AicAdsTracking.attributionSourcePage = () => "/book/?utm_source=other";
+  first.select(); other.select(); await first.submit(); await other.submit();
+  assert.notDeepEqual(JSON.parse(first.requests[0].body).measurement, JSON.parse(other.requests[0].body).measurement);
+  assert.equal(first.saved().fingerprint, other.saved().fingerprint);
 });

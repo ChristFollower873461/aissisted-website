@@ -91,7 +91,7 @@ try {
             assert.equal(landing.status(), 200, "campaign landing must load the real homepage");
             if (!gpc) assert.equal(await page.evaluate(() => AicFirstTouch.read()?.utm_source), "chatgpt");
             await page.goto(origin + routePath);
-          } else await page.goto(origin + routePath + "?gclid=SYNTHETIC_CLICK&utm_source=SYNTHETIC_SOURCE&private=SYNTHETIC_PRIVATE#SYNTHETIC_FRAGMENT");
+          } else await page.goto(origin + routePath + "?gclid=SYNTHETIC_CLICK&utm_source=SYNTHETIC_SOURCE&private=SYNTHETIC_PRIVATE&email=SYNTHETIC_EMAIL&token=SYNTHETIC_TOKEN#SYNTHETIC_FRAGMENT");
           if (mode === "sitewide") assert.equal(policy, "no-referrer", "global _headers must specify no-referrer");
           await page.evaluate(() => fetch("/referrer-probe"));
           const probe = requests.slice(start).find(r => r.path === "/referrer-probe");
@@ -138,10 +138,13 @@ try {
               assert.equal(payload.firstTouch.utm_medium, "cpc");
               assert.equal(payload.firstTouch.landing_page, "/?utm_source=chatgpt&utm_medium=cpc");
               assert.ok(Number.isFinite(Date.parse(payload.firstTouch.first_seen_at)));
-              assert.equal(payload.sourcePage, routePath);
+              assert.equal(payload.sourcePage, kind === "fit" ? "/book/#fit-call" : routePath);
             }
           }
-          for (const request of apiRequests) assert.ok(!request.body.includes("SYNTHETIC_PRIVATE"), "non-marketing query leaked into request");
+          for (const request of apiRequests) {
+            for (const marker of ["SYNTHETIC_PRIVATE", "SYNTHETIC_EMAIL", "SYNTHETIC_TOKEN", "SYNTHETIC_FRAGMENT"])
+              assert.ok(!request.body.includes(marker), marker + " leaked into request");
+          }
           assert.ok(!(await page.evaluate(() => localStorage.getItem("aic_first_touch_v1") || "")).includes("SYNTHETIC_PRIVATE"));
           result.status = "passed";
           result.checkedRequests = apiRequests.map(({ path, method, referer }) => ({ path, method, referer }));

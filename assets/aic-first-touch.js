@@ -9,7 +9,7 @@
   function denied() {
     return globalThis.navigator?.globalPrivacyControl === true || globalThis.AIC_MEASUREMENT_OPT_OUT === true;
   }
-  function safePage(path, search) {
+  function safePage(path, search, max = 500) {
     const params = new URLSearchParams(search);
     const kept = new URLSearchParams();
     for (const [key, limit] of Object.entries(limits)) {
@@ -17,9 +17,9 @@
       if (!value) continue;
       const candidate = new URLSearchParams(kept);
       candidate.set(key, value);
-      if ((path + "?" + candidate).length <= 500) kept.set(key, value);
+      if ((path + "?" + candidate).length <= max) kept.set(key, value);
     }
-    return clean(path, 500) + (kept.size ? "?" + kept : "");
+    return clean(path, max) + (kept.size ? "?" + kept : "");
   }
   function clearDenied() {
     clear();
@@ -63,12 +63,14 @@
     try {
       // Preserve the legacy tracker\'s privacy-cleanup side effect.
       globalThis.AicAdsTracking?.attributionSourcePage?.(fallback);
-      if (denied()) { clearDenied(); return location.pathname || fallback; }
-      const current = safePage(location.pathname, location.search);
+      if (denied()) { clearDenied(); return fallback || location.pathname || "/"; }
+      const path = fallback === "/workflow-check/" ? fallback : location.pathname;
+      const label = fallback === "/book/#fit-call" ? "#fit-call" : "";
+      const current = safePage(path, location.search, 500 - label.length);
       // Submission identity must not change when stored attribution expires.
-      return current || fallback;
+      return current ? current + label : fallback;
     } catch (_) { return fallback; }
   }
-  globalThis.AicFirstTouch = { read, sourcePage };
+  globalThis.AicFirstTouch = { read, sourcePage, clearDenied };
   capture();
 })();

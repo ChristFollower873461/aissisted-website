@@ -1,4 +1,4 @@
-import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
+import { normalizeFirstTouch, normalizeCrmSourcePage } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage } from "../_lib/measurement-privacy.js";
 import { createContactInquiryWithCrmDelivery, deliverContactInquiryToCrm } from "../_lib/contact-crm-delivery.js";
 import { getBookingConfig } from "../_lib/config.js";
@@ -11,7 +11,6 @@ import {
   normalizeContactAudience,
   normalizeContactMessage,
   normalizeEmail,
-  normalizeRelativePath,
   normalizeWhitespace,
   sha256Hex
 } from "../_lib/transaction-safety.js";
@@ -50,7 +49,7 @@ export async function onRequest(context) {
     const company = normalizeWhitespace(body.company).slice(0, 120);
     const routeId = normalizeWhitespace(body.routeId).slice(0, 80);
     const reason = normalizeWhitespace(body.reason).slice(0, 1200);
-    const sourcePage = normalizeRelativePath(body.sourcePage || "/book/", 500);
+    const sourcePage = normalizeCrmSourcePage(body.sourcePage, "/book/");
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ROUTES.has(routeId) || !reason) {
       return json({ ok: false, error: "Name, valid email, project route, and a short reason are required." }, 400);
     }

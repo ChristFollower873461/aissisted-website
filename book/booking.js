@@ -487,8 +487,10 @@
       }
       const body = checkoutBody(formData, denied);
       const candidateBody = JSON.stringify(body);
-      // Optional first-touch metadata cannot change the identity of a checkout retry.
-      const candidateHash = await fingerprint(JSON.stringify({ ...body, firstTouch: undefined }));
+      // Retry identity is business data only: attribution may expire, change on
+      // navigation, or be withdrawn without authorizing a second checkout.
+      const candidateHash = await fingerprint(JSON.stringify({ ...body,
+        firstTouch: undefined, sourcePage: undefined, measurement: undefined }));
       if (pending) {
         if (Date.now() - pending.createdAt > CHECKOUT_RETRY_MAX_AGE_MS) {
           state.recoveryBlocked = true;
@@ -503,7 +505,7 @@
         pending = { key: createIdempotencyKey(), fingerprint: candidateHash, createdAt: Date.now(),
           bodyJson: candidateBody, uncertain: false,
           slot: Object.fromEntries(["slotId", "startsAt", "endsAt", "timezone", "label", "availabilitySource"].map((key) => [key, slot?.[key] || ""])),
-          privateFingerprint: denied ? candidateHash : await fingerprint(JSON.stringify({ ...body, firstTouch: undefined, sourcePage: "/book/", measurement: null })),
+          privateFingerprint: candidateHash,
           offer: Object.fromEntries(OFFER_FIELDS.map((key) => [key, state[key]])), measurement: body.measurement };
         saveCheckout(pending); // Must succeed before a request can create provider work.
         state.pendingCheckout = pending;

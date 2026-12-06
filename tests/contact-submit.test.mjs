@@ -463,3 +463,12 @@ for (const denied of [false, true]) {
     } finally { global.fetch = originalFetch; resetMemoryStore(); }
   });
 }
+
+test("crafted contact query secrets never reach durable inquiry or request summary", async () => {
+  resetMemoryStore();
+  const { response, payload } = await submitContact(validPayload({sourcePage:'/contact/?private=PRIVATE_VALUE&email=EMAIL_VALUE&token=TOKEN_VALUE&utm_source=test'}), 'contact-private-query-key');
+  assert.equal(response.status,200);
+  const inquiry = await getBookingStore({}).getContactInquiryById(payload.inquiry.id);
+  assert.equal(inquiry.sourcePage,'/contact/?utm_source=test');
+  assert.ok(!/PRIVATE_VALUE|EMAIL_VALUE|TOKEN_VALUE/.test(JSON.stringify(globalThis.__aissistedBookingStore)));
+});

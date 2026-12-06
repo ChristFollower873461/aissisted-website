@@ -1,4 +1,4 @@
-import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
+import { normalizeFirstTouch, normalizeCrmSourcePage } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput, withoutMeasurementResponse } from "../_lib/measurement-privacy.js";
 import { createCheckoutRecoveryStore, resumePreparedCheckout } from "../_lib/booking-checkout-recovery.js";
 import { bookingPaymentEnabled, verifyCheckoutPaymentScope } from "../_lib/booking-payment-reconciliation.js";
@@ -32,7 +32,6 @@ import {
   getIdempotencyKey,
   hashIdempotencyKey,
   normalizeEmail,
-  normalizeRelativePath,
   normalizeWhitespace
 } from "../_lib/transaction-safety.js";
 
@@ -220,9 +219,9 @@ export function normalizeCheckoutPayload(payload, config) {
   );
   const routeId = normalizeWhitespace(limitString(intake.routeId, "Project route", FIELD_LIMITS.routeId));
   const notes = normalizeWhitespace(limitString(intake.notes, "Notes", FIELD_LIMITS.notes));
-  const sourcePage = normalizeRelativePath(
+  const sourcePage = normalizeCrmSourcePage(
     limitString(payload.sourcePage, "Source page", FIELD_LIMITS.sourcePage),
-    FIELD_LIMITS.sourcePage
+    "/book/"
   ) || "/book/";
   const submittedMeasurement = payload.measurement || {};
   const submittedFunnelId = limitString(
