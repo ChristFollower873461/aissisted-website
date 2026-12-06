@@ -1,3 +1,4 @@
+import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput } from "../_lib/measurement-privacy.js";
 import {
   badRequest,
@@ -212,6 +213,7 @@ function normalizePayload(payload) {
     audienceNormalized: audience,
     message,
     sourcePage,
+    ...(normalizeFirstTouch(payload.firstTouch) && { firstTouch: normalizeFirstTouch(payload.firstTouch) }),
     consentToSubmit: true
   };
 }
@@ -244,7 +246,7 @@ export async function onRequest(context) {
 
     const payload = await readJson(context.request);
     const denied = measurementDenied(context.request, payload);
-    if (denied) payload.sourcePage = privateSourcePage(payload.sourcePage, "/contact/");
+    if (denied) { payload.sourcePage = privateSourcePage(payload.sourcePage, "/contact/"); delete payload.firstTouch; }
     normalized = normalizePayload(payload);
     const existing = await store.getIdempotencyRecord({ commandId: COMMAND_ID, idempotencyKeyHash });
     const version = fingerprintVersion(existing, "businessFingerprintVersion", 1);

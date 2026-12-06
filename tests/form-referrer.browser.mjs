@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(payload));
   }
   const relative = decodeURIComponent(url.pathname).replace(/^\//, "");
-  let filename = path.resolve(root, relative || "index.html");
+  let filename = path.resolve(root, relative || ".");
   if (url.pathname.endsWith("/")) filename = path.join(filename, "index.html");
   if (!filename.startsWith(root)) { res.statusCode = 403; return res.end(); }
   try {
@@ -61,12 +61,12 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE || undefined,
     args: ["--disable-background-networking", "--disable-component-update", "--no-first-run"] });
-  for (const mode of ["sitewide", "explicit-fetch-isolation"]) {
+  for (const mode of ["sitewide", "explicit-fetch-isolation", "first-touch"]) {
     for (const gpc of [false, true]) {
       for (const kind of ["contact", "workflow", "fit", "checkout"]) {
         const result = { mode, gpc, kind, status: "failed" };
         const start = requests.length;
-        activePolicy = mode === "sitewide" ? policy : "unsafe-url";
+        activePolicy = mode !== "explicit-fetch-isolation" ? policy : "unsafe-url";
         const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce" });
         try {
           await context.route("**/*", route => {
@@ -86,11 +86,16 @@ try {
           const page = await context.newPage();
           page.setDefaultTimeout(8000);
           const routePath = kind === "contact" ? "/contact/" : kind === "workflow" ? "/workflow-check/" : "/book/";
-          await page.goto(origin + routePath + "?gclid=SYNTHETIC_CLICK&utm_source=SYNTHETIC_SOURCE&private=SYNTHETIC_PRIVATE#SYNTHETIC_FRAGMENT");
+          if (mode === "first-touch") {
+            const landing = await page.goto(origin + "/?utm_source=chatgpt&utm_medium=cpc");
+            assert.equal(landing.status(), 200, "campaign landing must load the real homepage");
+            if (!gpc) assert.equal(await page.evaluate(() => AicFirstTouch.read()?.utm_source), "chatgpt");
+            await page.goto(origin + routePath);
+          } else await page.goto(origin + routePath + "?gclid=SYNTHETIC_CLICK&utm_source=SYNTHETIC_SOURCE&private=SYNTHETIC_PRIVATE#SYNTHETIC_FRAGMENT");
           if (mode === "sitewide") assert.equal(policy, "no-referrer", "global _headers must specify no-referrer");
           await page.evaluate(() => fetch("/referrer-probe"));
           const probe = requests.slice(start).find(r => r.path === "/referrer-probe");
-          if (mode === "sitewide") assert.equal(probe.referer, null, "sitewide native fetch leaked a referrer");
+          if (mode !== "explicit-fetch-isolation") assert.equal(probe.referer, null, "sitewide native fetch leaked a referrer");
           else assert.match(probe.referer || "", /SYNTHETIC_PRIVATE/, "unsafe-url control must demonstrate a real referrer");
           const selector = kind === "fit" ? "[data-fit-call-form]" : kind === "checkout" ? "#booking-form" : "[data-contact-form]";
           const form = page.locator(selector);
@@ -123,6 +128,21 @@ try {
             const call = calls.find(c => new URL(c.url, origin).pathname === request.path);
             assert.equal(call?.policy, "no-referrer", request.path + " needs explicit fetch referrerPolicy");
           }
+          if (mode === "first-touch") {
+            const payload = JSON.parse(apiRequests.find(r => r.path === endpoint).body);
+            if (gpc) {
+              assert.equal(payload.firstTouch, undefined);
+              assert.equal(await page.evaluate(() => localStorage.getItem("aic_first_touch_v1")), null);
+            } else {
+              assert.equal(payload.firstTouch.utm_source, "chatgpt");
+              assert.equal(payload.firstTouch.utm_medium, "cpc");
+              assert.equal(payload.firstTouch.landing_page, "/?utm_source=chatgpt&utm_medium=cpc");
+              assert.ok(Number.isFinite(Date.parse(payload.firstTouch.first_seen_at)));
+              assert.equal(payload.sourcePage, routePath);
+            }
+          }
+          for (const request of apiRequests) assert.ok(!request.body.includes("SYNTHETIC_PRIVATE"), "non-marketing query leaked into request");
+          assert.ok(!(await page.evaluate(() => localStorage.getItem("aic_first_touch_v1") || "")).includes("SYNTHETIC_PRIVATE"));
           result.status = "passed";
           result.checkedRequests = apiRequests.map(({ path, method, referer }) => ({ path, method, referer }));
         } catch (error) { result.error = error.stack; }
@@ -133,7 +153,7 @@ try {
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
-  const receipt = { status: cases.length === 16 && cases.every(c => c.status === "passed") ? "passed" : "failed",
+  const receipt = { status: cases.length === 24 && cases.every(c => c.status === "passed") ? "passed" : "failed",
     total: cases.length, passed: cases.filter(c => c.status === "passed").length,
     failed: cases.filter(c => c.status !== "passed").length, sitewidePolicy: policy,
     apiRequestCount: requests.filter(r => r.path.startsWith("/api/")).length,

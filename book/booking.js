@@ -118,9 +118,11 @@
 
   function checkoutBody(formData, denied) {
     return {
+      firstTouch: denied ? (globalThis.AicFirstTouch?.read(), undefined) : (state.pendingCheckout?.bodyJson
+        ? JSON.parse(state.pendingCheckout.bodyJson).firstTouch : globalThis.AicFirstTouch?.read() || undefined),
       slotId: state.selectedSlotId,
       sourcePage: denied ? "/book/" : state.pendingCheckout?.bodyJson ? JSON.parse(state.pendingCheckout.bodyJson).sourcePage
-        : globalThis.AicAdsTracking?.attributionSourcePage?.("/book/") || "/book/",
+        : globalThis.AicFirstTouch?.sourcePage?.("/book/") || globalThis.AicAdsTracking?.attributionSourcePage?.("/book/") || "/book/",
       websiteLeaveBlank: formData.get("websiteLeaveBlank"),
       policyAccepted: formData.get("policyAccepted") === "on",
       checkoutConsent: true,
@@ -199,7 +201,7 @@
   function clearFunnel() {
     try { sessionStorage.removeItem(FUNNEL_STORAGE_KEY); } catch (_error) { /* storage unavailable */ }
     // Also purge last-touch state even on reload before the next submission.
-    globalThis.AicAdsTracking?.attributionSourcePage?.("/book/");
+    globalThis.AicFirstTouch?.sourcePage?.("/book/") || globalThis.AicAdsTracking?.attributionSourcePage?.("/book/");
     return null;
   }
 
@@ -485,7 +487,8 @@
       }
       const body = checkoutBody(formData, denied);
       const candidateBody = JSON.stringify(body);
-      const candidateHash = await fingerprint(candidateBody);
+      // Optional first-touch metadata cannot change the identity of a checkout retry.
+      const candidateHash = await fingerprint(JSON.stringify({ ...body, firstTouch: undefined }));
       if (pending) {
         if (Date.now() - pending.createdAt > CHECKOUT_RETRY_MAX_AGE_MS) {
           state.recoveryBlocked = true;
@@ -500,7 +503,7 @@
         pending = { key: createIdempotencyKey(), fingerprint: candidateHash, createdAt: Date.now(),
           bodyJson: candidateBody, uncertain: false,
           slot: Object.fromEntries(["slotId", "startsAt", "endsAt", "timezone", "label", "availabilitySource"].map((key) => [key, slot?.[key] || ""])),
-          privateFingerprint: denied ? candidateHash : await fingerprint(JSON.stringify({ ...body, sourcePage: "/book/", measurement: null })),
+          privateFingerprint: denied ? candidateHash : await fingerprint(JSON.stringify({ ...body, firstTouch: undefined, sourcePage: "/book/", measurement: null })),
           offer: Object.fromEntries(OFFER_FIELDS.map((key) => [key, state[key]])), measurement: body.measurement };
         saveCheckout(pending); // Must succeed before a request can create provider work.
         state.pendingCheckout = pending;

@@ -31,7 +31,7 @@
       const submittedFields = fieldSignature(data);
       let sourcePage = "/book/#fit-call";
       try {
-        sourcePage = globalThis.AicAdsTracking?.attributionSourcePage?.(sourcePage) || sourcePage;
+        sourcePage = globalThis.AicFirstTouch?.sourcePage?.(sourcePage) || globalThis.AicAdsTracking?.attributionSourcePage?.(sourcePage) || sourcePage;
       } catch (_error) { /* Attribution is optional; keep the form's source fallback. */ }
       const body = JSON.stringify({
         name: data.get("name"),
@@ -41,6 +41,7 @@
         routeId: data.get("routeId"),
         reason: data.get("summary"),
         sourcePage,
+        firstTouch: globalThis.AicFirstTouch?.read() || undefined,
         ...(globalThis.AicAdsTracking?.measurementDenied?.() && { measurement: null }),
         consentToSubmit: data.get("consentToSubmit") === "on",
         websiteLeaveBlank: data.get("websiteLeaveBlank")

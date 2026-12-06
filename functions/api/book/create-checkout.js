@@ -1,3 +1,4 @@
+import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput, withoutMeasurementResponse } from "../_lib/measurement-privacy.js";
 import { createCheckoutRecoveryStore, resumePreparedCheckout } from "../_lib/booking-checkout-recovery.js";
 import { bookingPaymentEnabled, verifyCheckoutPaymentScope } from "../_lib/booking-payment-reconciliation.js";
@@ -324,13 +325,15 @@ export function normalizeCheckoutPayload(payload, config) {
       ctaId: validMeasurementPair ? ctaIdCandidate : "book_direct",
       laneId: routeId
     },
-    sourcePage
+    sourcePage,
+    ...(normalizeFirstTouch(payload.firstTouch) && { firstTouch: normalizeFirstTouch(payload.firstTouch) })
   };
 }
 
 function buildOriginalCrmIntake(normalized, slot, booking) {
   const crmAttribution = buildCrmAttribution({
       sourcePage: normalized.sourcePage,
+      firstTouch: normalized.firstTouch,
       fallbackPath: "/book/",
       sourceChannel: "booking",
       formName: "booking-page",
@@ -392,6 +395,7 @@ export async function onRequest(context) {
     const denied = measurementDenied(context.request, payload);
     if (denied) {
       payload.measurement = null;
+      delete payload.firstTouch;
       payload.sourcePage = privateSourcePage(payload.sourcePage, "/book/");
     }
     store = getBookingStore(context.env);

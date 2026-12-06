@@ -18,7 +18,7 @@ test("the shared helper still defaults qualification to marketing_qualified", ()
 const ORIGIN = "https://aissistedconsulting.com";
 
 test("an absolute URL at the receiver limit retains its original encoding and fragment", () => {
-  const prefix = "/book/?utm_source=email%20newsletter&extra=";
+  const prefix = "/book/?utm_source=email%20newsletter&utm_content=";
   const suffix = "#fit-call";
   const sourcePage = prefix + "x".repeat(500 - ORIGIN.length - prefix.length - suffix.length) + suffix;
   const attribution = buildCrmAttribution({ sourcePage, fallbackPath: "/book/" });

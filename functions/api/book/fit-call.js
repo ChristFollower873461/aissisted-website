@@ -1,3 +1,4 @@
+import { normalizeFirstTouch } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage } from "../_lib/measurement-privacy.js";
 import { createContactInquiryWithCrmDelivery, deliverContactInquiryToCrm } from "../_lib/contact-crm-delivery.js";
 import { getBookingConfig } from "../_lib/config.js";
@@ -42,7 +43,7 @@ export async function onRequest(context) {
 
   try {
     const body = await readJson(context.request);
-    if (measurementDenied(context.request, body)) body.sourcePage = privateSourcePage(body.sourcePage, "/book/");
+    if (measurementDenied(context.request, body)) { body.sourcePage = privateSourcePage(body.sourcePage, "/book/"); delete body.firstTouch; }
     const name = normalizeWhitespace(body.name).slice(0, 100);
     const email = normalizeEmail(body.email).slice(0, 200);
     const phone = normalizeWhitespace(body.phone).slice(0, 40);
@@ -67,6 +68,7 @@ export async function onRequest(context) {
     const normalized = {
       name, email, emailNormalized: email, phone, company,
       audience, audienceNormalized: audience, message, sourcePage,
+      ...(normalizeFirstTouch(body.firstTouch) && { firstTouch: normalizeFirstTouch(body.firstTouch) }),
       consentToSubmit: true
     };
     const duplicateFingerprint = await createContactDuplicateFingerprint(normalized);

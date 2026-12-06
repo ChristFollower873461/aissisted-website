@@ -428,3 +428,16 @@ for (const reload of [false, true]) test(`withdrawal sanitizes an uncertain chec
   assert.equal(retry.storage.has("aic_paid_plan_funnel_v1"), false);
   assert.equal(retry.saved().measurement, null);
 });
+
+test("first-touch expiry or replacement after reload cannot block the original checkout retry", async () => {
+  const first = await harness();
+  first.context.AicFirstTouch = { read: () => ({utm_source:"chatgpt",landing_page:"/?utm_source=chatgpt",first_seen_at:new Date().toISOString()}) };
+  first.select(); await first.submit();
+  for (const touch of [null, {utm_source:"other",landing_page:"/?utm_source=other",first_seen_at:new Date().toISOString()}]) {
+    const retry = await harness({storage:first.storage});
+    retry.context.AicFirstTouch = {read:()=>touch};
+    await retry.submit();
+    assert.equal(retry.requests.length,1);
+    assert.equal(retry.requests[0].key,first.requests[0].key);
+  }
+});

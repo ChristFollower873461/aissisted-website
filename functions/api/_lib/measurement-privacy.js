@@ -20,7 +20,7 @@ export function fingerprintVersion(record, field, fallback) {
 }
 
 export function businessCommandInput(input) {
-  const { measurement, sourcePage, ...business } = input;
+  const { measurement, sourcePage, firstTouch, ...business } = input;
   return business;
 }
 

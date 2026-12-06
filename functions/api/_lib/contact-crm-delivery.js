@@ -22,6 +22,7 @@ export async function createContactInquiryWithCrmDelivery({ store, input, kind =
     message: input.message,
     ...buildCrmAttribution({
       sourcePage: input.sourcePage,
+      firstTouch: input.firstTouch,
       fallbackPath: fitCall ? "/book/" : "/contact/",
       sourceChannel: fitCall ? "fit_call_request" : "website",
       formName: fitCall ? "fit-call-request" : "contact-page",

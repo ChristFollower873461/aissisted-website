@@ -441,3 +441,25 @@ test("contact submit blocks cross-origin and missing idempotency requests", asyn
   assert.equal(missingKey.status, 400);
   assert.equal(missingKeyPayload.code, "missing_idempotency_key");
 });
+
+for (const denied of [false, true]) {
+  test(`contact first-touch fallback reaches CRM; GPC=${denied}`, async () => {
+    resetMemoryStore();
+    const originalFetch = global.fetch;
+    let crmPayload;
+    global.fetch = async (_url, options) => {
+      crmPayload = JSON.parse(options.body);
+      return Response.json({ ok: true, submission: { id: "synthetic-first-touch" } });
+    };
+    try {
+      const firstTouch = { utm_source: "chatgpt", utm_medium: "cpc", landing_page: "/?utm_source=chatgpt&utm_medium=cpc", first_seen_at: new Date().toISOString() };
+      const request = createContactRequest(validPayload({ firstTouch }), "contact-first-touch-test-0001");
+      if (denied) request.headers.set("sec-gpc", "1");
+      const response = await onRequest({ request, env: { AIC_CRM_INTAKE_URL: "https://crm.example.invalid/intake/website", AIC_CRM_INTAKE_TOKEN: "synthetic-token" } });
+      assert.equal(response.status, 200);
+      assert.equal(crmPayload.utmSource, denied ? "" : "chatgpt");
+      assert.equal(crmPayload.firstSeenAt, denied ? "" : firstTouch.first_seen_at);
+      if (!denied) assert.equal(crmPayload.landingPage, firstTouch.landing_page);
+    } finally { global.fetch = originalFetch; resetMemoryStore(); }
+  });
+}

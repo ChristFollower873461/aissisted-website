@@ -241,7 +241,7 @@ async function relayAttribution(formType, request) {
       STRIPE_BOOKING_PRICE_ID: "price_legacy_test"
     }, "https://aissistedconsulting.com");
     const normalized = normalizeCheckoutPayload(request, config);
-    return buildCrmAttribution({ sourcePage: normalized.sourcePage, fallbackPath: "/book/" });
+    return buildCrmAttribution({ sourcePage: normalized.sourcePage, firstTouch: normalized.firstTouch, fallbackPath: "/book/" });
   }
 
   delete globalThis.__aissistedBookingStore;
@@ -380,4 +380,28 @@ test("fit-call relay stays unknown when the submission claims a qualification st
     globalThis.fetch = originalFetch;
     delete globalThis.__aissistedBookingStore;
   }
+});
+
+for (const formType of ["checkout", "fit-call"]) {
+  test(`${formType} server normalization retains cross-page first-touch fields`, async () => {
+    const request = await submitForm(formType, "missing-tracker", "", { query: "" });
+    request.firstTouch = { utm_source: "chatgpt", utm_medium: "cpc", utm_campaign: "launch", utm_content: "ad", utm_term: "workflow",
+      landing_page: "/?utm_source=chatgpt&utm_medium=cpc", first_seen_at: new Date().toISOString() };
+    const result = await relayAttribution(formType, request);
+    assert.equal(result.utmSource, "chatgpt");
+    assert.equal(result.utmMedium, "cpc");
+    assert.equal(result.utmCampaign, "launch");
+    assert.equal(result.utmContent, "ad");
+    assert.equal(result.utmTerm, "workflow");
+    assert.equal(result.landingPage, request.firstTouch.landing_page);
+    assert.equal(result.firstSeenAt, request.firstTouch.first_seen_at);
+  });
+}
+test("fit-call measurement denial ignores injected first touch", async () => {
+  const request = await submitForm("fit-call", "missing-tracker", "", { query: "" });
+  request.measurement = null;
+  request.firstTouch = { utm_source: "chatgpt", landing_page: "/?utm_source=chatgpt", first_seen_at: new Date().toISOString() };
+  const result = await relayAttribution("fit-call", request);
+  assert.equal(result.utmSource, "");
+  assert.equal(result.firstSeenAt, "");
 });
