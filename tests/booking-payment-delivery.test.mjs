@@ -95,3 +95,13 @@ test('a redirect response cannot acknowledge delivery or forward the machine tok
   assert.equal((await deliverBookingEvent({ env, event })).ok, false);
   assert.equal(calls, 1);
 });
+
+ test('first-touch intake seals using the existing receiver protocol without extra fields', async () => {
+  const { buildCrmAttribution } = await import('../functions/api/_lib/crm-attribution.js');
+  const { sealBookingEvent } = await import('../functions/api/_lib/booking-events.js');
+  const attribution = buildCrmAttribution({sourcePage:'/book/?gbraid=g&wbraid=w&msclkid=m&oppref=o&token=SECRET', qualifiedSourceEventId:event.rootQualifiedSourceEventId});
+  const sealed = await sealBookingEvent({...event, intake:{...event.intake,...attribution}});
+  assert.equal((await verifyBookingEvent(sealed)).intake.sourcePage, '/book/?gbraid=g&wbraid=w&msclkid=m&oppref=o');
+  assert.ok(!JSON.stringify(sealed).includes('SECRET'));
+  for (const key of ['gbraid','wbraid','msclkid','oppref']) assert.equal(Object.hasOwn(sealed.intake,key),false);
+});

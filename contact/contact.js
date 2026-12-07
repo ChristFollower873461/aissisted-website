@@ -67,11 +67,11 @@
     const fallbackSourcePage = new FormData(form).get("sourcePage") || "/contact/";
     let sourcePage = fallbackSourcePage;
     try {
-      sourcePage = globalThis.AicAdsTracking?.attributionSourcePage?.(fallbackSourcePage) || fallbackSourcePage;
+      sourcePage = globalThis.AicFirstTouch?.sourcePage?.(fallbackSourcePage) || globalThis.AicAdsTracking?.attributionSourcePage?.(fallbackSourcePage) || fallbackSourcePage;
     } catch (_) {
       // Attribution is optional and cannot prevent the enquiry from being sent.
     }
-    const payload = { ...fields, sourcePage, ...(denied && { measurement: null }) };
+    const payload = { ...fields, sourcePage, firstTouch: globalThis.AicFirstTouch?.read() || undefined, ...(denied && { measurement: null }) };
     const attempt = { key: pending?.key || createIdempotencyKey(), body: JSON.stringify(payload), payload };
     // Keep uncertain requests in this page only, including when the user edits then reverts.
     pendingAttempts.set(signature, attempt);

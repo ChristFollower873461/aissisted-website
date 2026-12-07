@@ -8,7 +8,7 @@ export function measurementDenied(request, payload) {
 export function privateSourcePage(value, fallback = "/") {
   try {
     const url = new URL(value || fallback, "https://aissistedconsulting.com");
-    return url.origin === "https://aissistedconsulting.com" ? url.pathname : fallback;
+    return url.origin === "https://aissistedconsulting.com" ? url.pathname + (url.hash === "#fit-call" ? "#fit-call" : "") : fallback;
   } catch {
     return fallback;
   }
@@ -20,7 +20,7 @@ export function fingerprintVersion(record, field, fallback) {
 }
 
 export function businessCommandInput(input) {
-  const { measurement, sourcePage, ...business } = input;
+  const { measurement, sourcePage, firstTouch, ...business } = input;
   return business;
 }
 

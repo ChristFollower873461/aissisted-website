@@ -1,3 +1,4 @@
+import { normalizeFirstTouch, normalizeCrmSourcePage } from "../_lib/crm-attribution.js";
 import { measurementDenied, privateSourcePage, fingerprintVersion, businessCommandInput } from "../_lib/measurement-privacy.js";
 import {
   badRequest,
@@ -26,7 +27,6 @@ import {
   normalizeContactAudience,
   normalizeContactMessage,
   normalizeEmail,
-  normalizeRelativePath,
   normalizeWhitespace,
   sha256Hex
 } from "../_lib/transaction-safety.js";
@@ -185,9 +185,9 @@ function normalizePayload(payload) {
   const message = normalizeWhitespace(
     limitString(payload.message, "Message", FIELD_LIMITS.message)
   );
-  const sourcePage = normalizeRelativePath(
+  const sourcePage = normalizeCrmSourcePage(
     limitString(payload.sourcePage, "Source page", FIELD_LIMITS.sourcePage),
-    FIELD_LIMITS.sourcePage
+    "/contact/"
   );
 
   if (!name || !email || !message) {
@@ -212,6 +212,7 @@ function normalizePayload(payload) {
     audienceNormalized: audience,
     message,
     sourcePage,
+    ...(normalizeFirstTouch(payload.firstTouch) && { firstTouch: normalizeFirstTouch(payload.firstTouch) }),
     consentToSubmit: true
   };
 }
@@ -244,7 +245,7 @@ export async function onRequest(context) {
 
     const payload = await readJson(context.request);
     const denied = measurementDenied(context.request, payload);
-    if (denied) payload.sourcePage = privateSourcePage(payload.sourcePage, "/contact/");
+    if (denied) { payload.sourcePage = privateSourcePage(payload.sourcePage, "/contact/"); delete payload.firstTouch; }
     normalized = normalizePayload(payload);
     const existing = await store.getIdempotencyRecord({ commandId: COMMAND_ID, idempotencyKeyHash });
     const version = fingerprintVersion(existing, "businessFingerprintVersion", 1);
