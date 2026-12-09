@@ -38,7 +38,7 @@ const footerHTML=`<footer>
 </div>
 </div>
 <div class="footer-bottom">
-© 2026 AIssisted Consulting LLC. All rights reserved.
+© 2026 AIssisted Consulting LLC. All rights reserved. Insured: general and professional liability (E&amp;O), including cyber. Certificate of insurance on request.
 </div>
 </div>
 </footer>`;
