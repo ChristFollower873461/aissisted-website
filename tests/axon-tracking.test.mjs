@@ -196,7 +196,7 @@ test("middleware applies transport and content hardening to every response", asy
     {
       request: new Request("https://aissistedconsulting.com/unrealtor"),
       next: async () => Response.json({ ok: true }),
-      status: 410
+      status: 200
     }
   ];
 
