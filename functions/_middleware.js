@@ -37,9 +37,7 @@ const BLOCKED_PATHS = new Set([
 ]);
 
 const GONE_PATHS = new Set([
-  "/unrealtor",
-  "/unrealtor/",
-  "/unrealtor.html"
+  // UnRealtor landing page restored 2026-12-11 (PJ: "Restore it"); it is the App Store marketing URL.
 ]);
 
 const REDIRECTS = new Map([
