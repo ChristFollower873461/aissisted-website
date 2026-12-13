@@ -126,7 +126,9 @@ outcomes.forEach((outcome) => assert(book.includes(outcome), `booking outcome mi
 assert(book.includes("No implementation credit"), "no-credit boundary missing");
 assert(book.includes("second qualifying business day after the completed session"), "delivery clock missing");
 assert(book.includes("Start with the free 15-minute workflow check."), "the free workflow check must be offered on the booking page");
-assert(book.indexOf("Book") < book.indexOf("Start with the free 15-minute workflow check."), "the free workflow check must remain secondary");
+// Compared with the paid booking form itself. The word "Book" is in the page title, so comparing with it could never fail.
+assert(book.includes('id="booking-form"'), "the paid booking form is missing from the booking page");
+assert(book.indexOf('id="booking-form"') < book.indexOf("Start with the free 15-minute workflow check."), "the free workflow check must remain secondary");
 assert(!/Fit Call|two a week/i.test(book), "the booking page must name one free offer and claim no weekly limit");
 
 const business = JSON.parse(bodies.get("api/business-profile.json"));

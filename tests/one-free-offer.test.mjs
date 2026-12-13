@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -12,7 +12,7 @@ test("visitor-facing pages name one free 15-minute offer and claim no weekly lim
     const text = read(page);
     assert.doesNotMatch(text, /fit call/i, `${page} still names the Fit Call`);
     assert.doesNotMatch(text, /two a week|two accepted calls per week/i, `${page} still claims a weekly limit`);
-    assert.doesNotMatch(text, /#fit-call"/, `${page} still links the old form`);
+    assert.doesNotMatch(text, /#fit-call\b/, `${page} still links the old form`);
   }
 });
 
@@ -34,5 +34,24 @@ test("retired pages that still say Fit Call are redirected and never served", ()
       const rule = rules.find((candidate) => candidate[0] === from);
       assert.ok(rule && rule[2] === "301" && !rule[1].includes(page), `${from} must redirect away`);
     }
+  }
+});
+
+// The list above is the pages the change touched. This one walks every page file, so a page nobody
+// thought of cannot keep the old name. Machine-readable files (JSON, the MCP tool list) are not pages
+// and carry the old name until the registry is re-approved.
+test("no served page file names the Fit Call or links the old form", () => {
+  const retired = new Set(["compare.html", "case-studies.html", "openclaw.html", "openclaw-florida.html"]);
+  const skipped = new Set(["node_modules", "backups", "tests", "scripts", "tools", "config", "db", "migrations", "functions"]);
+  const pages = readdirSync(new URL("../", import.meta.url), { recursive: true })
+    .map((file) => String(file).replaceAll("\\", "/"))
+    .filter((file) => file.endsWith(".html") && !file.split("/").some((part) => skipped.has(part) || part.startsWith(".")))
+    .filter((file) => !retired.has(file) && (!file.startsWith("docs/") || file === "docs/mcp.html"));
+  assert.ok(pages.length > 60, `expected the whole site, found ${pages.length} page files`);
+  for (const page of pages) {
+    const text = read(page);
+    assert.doesNotMatch(text, /fit call/i, `${page} still names the Fit Call`);
+    assert.doesNotMatch(text, /two a week|two accepted calls per week/i, `${page} still claims a weekly limit`);
+    assert.doesNotMatch(text, /#fit-call\b/, `${page} still links the old form`);
   }
 });
