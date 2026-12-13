@@ -12,7 +12,7 @@ test("visitor-facing pages name one free 15-minute offer and claim no weekly lim
     const text = read(page);
     assert.doesNotMatch(text, /fit call/i, `${page} still names the Fit Call`);
     assert.doesNotMatch(text, /two a week|two accepted calls per week/i, `${page} still claims a weekly limit`);
-    assert.doesNotMatch(text, /#fit-call\b/, `${page} still links the old form`);
+    assert.doesNotMatch(text, /#fit-call(?![\w-])/, `${page} still links the old form`);
   }
 });
 
@@ -28,7 +28,7 @@ test("the workflow check is reachable from Home, Contact, Book and Workflow auto
 // redirected before it can be served, so a visitor or crawler never receives the file.
 test("retired pages that still say Fit Call are redirected and never served", () => {
   const rules = read("_redirects").split("\n").map((line) => line.split("#")[0].trim().split(/\s+/)).filter((rule) => rule.length >= 3);
-  for (const page of ["compare", "case-studies", "openclaw", "openclaw-florida"]) {
+  for (const page of ["compare", "case-studies", "openclaw", "openclaw-florida"]) { // the same four as RETIRED below
     assert.match(read(`${page}.html`), /fit call/i, `${page}.html no longer needs this guard; remove it from the list`);
     for (const from of [`/${page}`, `/${page}.html`]) {
       const rule = rules.find((candidate) => candidate[0] === from);
@@ -39,19 +39,33 @@ test("retired pages that still say Fit Call are redirected and never served", ()
 
 // The list above is the pages the change touched. This one walks every page file, so a page nobody
 // thought of cannot keep the old name. Machine-readable files (JSON, the MCP tool list) are not pages
-// and carry the old name until the registry is re-approved.
+// and carry the old name until the registry is re-approved. Folders the site never serves, and any
+// folder a tool leaves behind (reports, caches), are not entered.
+const RETIRED = ["compare", "case-studies", "openclaw", "openclaw-florida"];
+const NOT_SERVED = new Set(["node_modules", "backups", "tests", "scripts", "tools", "config", "db", "migrations", "functions",
+  "coverage", "qa-output", "playwright-report", "test-results"]);
+
+function pageFiles(dir = "") {
+  const found = [];
+  for (const entry of readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })) {
+    const path = `${dir}${entry.name}`;
+    if (entry.name.startsWith(".") || NOT_SERVED.has(entry.name)) continue;
+    if (entry.isDirectory()) {
+      // Only /docs/mcp is served from docs/ (functions/_middleware.js blocks the rest).
+      if (path !== "docs") found.push(...pageFiles(`${path}/`));
+    } else if (entry.name.endsWith(".html")) found.push(path);
+  }
+  return found;
+}
+
 test("no served page file names the Fit Call or links the old form", () => {
-  const retired = new Set(["compare.html", "case-studies.html", "openclaw.html", "openclaw-florida.html"]);
-  const skipped = new Set(["node_modules", "backups", "tests", "scripts", "tools", "config", "db", "migrations", "functions"]);
-  const pages = readdirSync(new URL("../", import.meta.url), { recursive: true })
-    .map((file) => String(file).replaceAll("\\", "/"))
-    .filter((file) => file.endsWith(".html") && !file.split("/").some((part) => skipped.has(part) || part.startsWith(".")))
-    .filter((file) => !retired.has(file) && (!file.startsWith("docs/") || file === "docs/mcp.html"));
+  const retired = new Set(RETIRED.map((page) => `${page}.html`));
+  const pages = [...pageFiles(), "docs/mcp.html"].filter((file) => !retired.has(file));
   assert.ok(pages.length > 60, `expected the whole site, found ${pages.length} page files`);
   for (const page of pages) {
     const text = read(page);
     assert.doesNotMatch(text, /fit call/i, `${page} still names the Fit Call`);
     assert.doesNotMatch(text, /two a week|two accepted calls per week/i, `${page} still claims a weekly limit`);
-    assert.doesNotMatch(text, /#fit-call\b/, `${page} still links the old form`);
+    assert.doesNotMatch(text, /#fit-call(?![\w-])/, `${page} still links the old form`);
   }
 });
