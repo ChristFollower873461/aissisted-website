@@ -35,9 +35,6 @@ const server = http.createServer(async (req, res) => {
       }]
     };
     if (url.pathname === "/api/contact/submit") payload = { ok: true, inquiry: { id: "synthetic-inquiry" } };
-    if (url.pathname === "/api/book/fit-call") payload = {
-      ok: true, inquiryId: "synthetic-fit", status: "pending_manual_review", scheduled: false, paymentRequired: false
-    };
     // Never provide a Stripe destination or create a real checkout.
     if (url.pathname === "/api/book/create-checkout") {
       res.statusCode = 503;
@@ -63,7 +60,9 @@ try {
     args: ["--disable-background-networking", "--disable-component-update", "--no-first-run"] });
   for (const mode of ["sitewide", "explicit-fetch-isolation", "first-touch"]) {
     for (const gpc of [false, true]) {
-      for (const kind of ["contact", "workflow", "fit", "checkout"]) {
+      // The Fit Call form left the booking page on 2026-12-12 (one free offer: the workflow check, which is
+      // the "workflow" case here). The booking page now carries only the paid booking form.
+      for (const kind of ["contact", "workflow", "checkout"]) {
         const result = { mode, gpc, kind, status: "failed" };
         const start = requests.length;
         activePolicy = mode !== "explicit-fetch-isolation" ? policy : "unsafe-url";
@@ -97,7 +96,11 @@ try {
           const probe = requests.slice(start).find(r => r.path === "/referrer-probe");
           if (mode !== "explicit-fetch-isolation") assert.equal(probe.referer, null, "sitewide native fetch leaked a referrer");
           else assert.match(probe.referer || "", /SYNTHETIC_PRIVATE/, "unsafe-url control must demonstrate a real referrer");
-          const selector = kind === "fit" ? "[data-fit-call-form]" : kind === "checkout" ? "#booking-form" : "[data-contact-form]";
+          const selector = kind === "checkout" ? "#booking-form" : "[data-contact-form]";
+          if (kind === "checkout") {
+            assert.equal(await page.locator("form").count(), 1, "the booking page must carry only the paid booking form");
+            assert.equal(await page.locator('#fit-call a[href="../workflow-check/"]').count(), 1, "the old Fit Call anchor must point to the workflow check");
+          }
           const form = page.locator(selector);
           await form.locator('[name="name"]').fill("Synthetic Test");
           await form.locator('[name="email"]').fill("synthetic@example.test");
@@ -106,21 +109,19 @@ try {
             await form.locator('[name="message"]').fill("Synthetic offline referrer regression.");
             if (kind === "workflow") await form.locator('[name="helpTiming"]').selectOption("yes");
           }
-          if (kind === "fit") await form.locator('[name="summary"]').fill("Synthetic offline fit request.");
           if (kind === "checkout") {
             await page.locator('[data-slot-id="synthetic-slot"]').click();
             await form.locator('[name="routeId"]').selectOption("workflow_improvement");
             await form.locator('[name="policyAccepted"]').check();
           } else await form.locator('[name="consentToSubmit"]').check();
-          const endpoint = kind === "fit" ? "/api/book/fit-call" : kind === "checkout" ? "/api/book/create-checkout" : "/api/contact/submit";
+          const endpoint = kind === "checkout" ? "/api/book/create-checkout" : "/api/contact/submit";
           const response = page.waitForResponse(r => new URL(r.url()).pathname === endpoint);
           await form.locator('button[type="submit"]').click();
           await response;
           if (kind === "checkout") await page.locator("#booking-submit-status").filter({ hasText: "Checkout has not been confirmed" }).waitFor();
-          else if (kind === "fit") await page.locator("[data-fit-call-status]").filter({ hasText: "Request received." }).waitFor();
           else await page.locator("#contact-submit-status").filter({ hasText: "Inquiry received." }).waitFor();
           const apiRequests = requests.slice(start).filter(r => r.path.startsWith("/api/"));
-          const expected = kind === "fit" || kind === "checkout" ? ["/api/book/availability", endpoint] : [endpoint];
+          const expected = kind === "checkout" ? ["/api/book/availability", endpoint] : [endpoint];
           assert.deepEqual(apiRequests.map(r => r.path), expected);
           const calls = await page.evaluate(() => window.__fetchCalls);
           for (const request of apiRequests) {
@@ -138,7 +139,7 @@ try {
               assert.equal(payload.firstTouch.utm_medium, "cpc");
               assert.equal(payload.firstTouch.landing_page, "/?utm_source=chatgpt&utm_medium=cpc");
               assert.ok(Number.isFinite(Date.parse(payload.firstTouch.first_seen_at)));
-              assert.equal(payload.sourcePage, kind === "fit" ? "/book/#fit-call" : routePath);
+              assert.equal(payload.sourcePage, routePath);
             }
           }
           for (const request of apiRequests) {
@@ -156,7 +157,7 @@ try {
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
-  const receipt = { status: cases.length === 24 && cases.every(c => c.status === "passed") ? "passed" : "failed",
+  const receipt = { status: cases.length === 18 && cases.every(c => c.status === "passed") ? "passed" : "failed",
     total: cases.length, passed: cases.filter(c => c.status === "passed").length,
     failed: cases.filter(c => c.status !== "passed").length, sitewidePolicy: policy,
     apiRequestCount: requests.filter(r => r.path.startsWith("/api/")).length,
