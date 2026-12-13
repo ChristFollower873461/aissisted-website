@@ -24,7 +24,7 @@
 .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 32px; }
 .tool-card { border-radius: 20px; overflow: hidden; background: rgba(255,255,255,.03); border: 1px solid rgba(136,136,187,.1); transition: all .4s; cursor: pointer; }
 .tool-card:hover { border-color: var(--gold-mid); transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
-.tool-card:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+.tool-thumb:focus-visible { outline: 2px solid var(--gold-light); outline-offset: -4px; }
 .tool-thumb { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid rgba(136,136,187,.08); }
 .tool-info { padding: 24px; }
 .tool-info h3 { font-size: 1.15rem; color: #fff; margin-bottom: 6px; }
@@ -389,17 +389,19 @@ document.querySelectorAll('.tool-card').forEach(card => {
   const openLightbox = () => {
     lightboxImg.src = img.src;
     lightboxImg.alt = img.alt;
-    lightboxOpener = card;
+    lightboxOpener = img;
     lightbox.classList.add('open');
     lightbox.querySelector('.lightbox-close').focus();
   };
-  // Keyboard users can reach a card and open its picture; a link inside a card just follows the link.
-  card.tabIndex = 0;
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', 'View larger picture: ' + img.alt);
+  // Keyboard users can reach a card's picture and open it; a link inside a card just follows the link.
+  // The picture is the control, not the whole card: a card marked as a button would hide its heading and
+  // text from screen readers and would put the card's link inside a button.
+  img.tabIndex = 0;
+  img.setAttribute('role', 'button');
+  img.setAttribute('aria-label', 'View larger picture: ' + img.alt);
   card.addEventListener('click', e => { if (!e.target.closest('a')) openLightbox(); });
-  card.addEventListener('keydown', e => {
-    if (e.target !== card || (e.key !== 'Enter' && e.key !== ' ')) return;
+  img.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     openLightbox();
   });
