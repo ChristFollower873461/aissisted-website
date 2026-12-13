@@ -313,7 +313,7 @@
                 The $225 pays for the working session and plan. It is not an implementation deposit and creates no implementation credit. Later implementation is scoped and priced separately.
               </p>
             </details>
-            <a class="link" href="#fit-call">Not sure? Ask for a free 15-minute Fit Call</a>
+            <a class="link" href="../workflow-check/">Not sure? Start with the free 15-minute workflow check</a>
           </div>
         </aside>
       </section>
@@ -322,26 +322,14 @@
         <div class="container fit-grid">
           <div class="reveal">
             <p class="kicker">Not sure yet?</p>
-            <h2 class="h2 h2-small" id="fit-call-title">Request a free 15-minute Fit Call.</h2>
-            <p class="sub">A short fit check, not a consulting session. We accept two a week.</p>
+            <h2 class="h2 h2-small" id="fit-call-title">Start with the free 15-minute workflow check.</h2>
+            <p class="sub">Tell us what keeps repeating. We’ll suggest one practical next step. A request is not a confirmed appointment.</p>
           </div>
-          <form class="panel reveal" id="fit-call-form" data-fit-call-form data-delay="1">
-            <div class="form-grid">
-              <label class="field"><span>Name</span><input name="name" autocomplete="name" required></label>
-              <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
-              <label class="field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
-              <label class="field"><span>Business or project</span><input name="company" autocomplete="organization"></label>
-              <label class="field full"><span>What kind of help?</span><select name="routeId" required><option value="workflow_improvement">Fix how something works</option><option value="custom_development">Build something new</option></select></label>
-              <label class="field full"><span>What are you trying to decide?</span><textarea name="summary" rows="4" maxlength="1000" required></textarea></label>
-            </div>
-            <div class="honeypot" aria-hidden="true"><label>Leave blank<input name="websiteLeaveBlank" tabindex="-1" autocomplete="off"></label></div>
-            <label class="check"><input name="consentToSubmit" type="checkbox" required><span>Send this request to AIssisted Consulting for review.</span></label>
+          <div class="panel reveal" data-delay="1">
             <div class="form-actions">
-              <button class="btn btn-ghost" type="submit">Request a Fit Call</button>
+              <a class="btn btn-ghost" href="../workflow-check/">Free 15-minute workflow check</a>
             </div>
-            <div class="fit-status status-banner" data-fit-call-status role="status" aria-live="polite"></div>
-            <p class="fine-print">No passwords, API keys, financial details, health records, or private customer data.</p>
-          </form>
+          </div>
         </div>
       </section>
     </main>
@@ -396,6 +384,5 @@
     <script src="../assets/aic-google-ads-tracking.js?v=20261126" defer></script>
     <script src="../assets/site/site.js?v=20260907" defer></script>
     <script src="./booking.js?v=20260927" defer></script>
-    <script src="./fit-call.js?v=20260904" defer></script>
   </body>
 </html>

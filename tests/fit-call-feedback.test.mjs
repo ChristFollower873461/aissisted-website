@@ -5,9 +5,13 @@ import test from "node:test";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../book/fit-call.js", import.meta.url), "utf8");
+// The booking page no longer carries this form (2026-12-12: one free offer, the workflow check, with its
+// own page and form). The script and its endpoint are kept until the backend is retired, so the script is
+// still exercised here with the status classes the form used.
 const bookingPage = await readFile(new URL("../book/index.html", import.meta.url), "utf8");
-const statusClasses = bookingPage.match(/class="([^"]+)"\s+data-fit-call-status/)?.[1];
-assert.ok(statusClasses, "the rendered booking page provides the Fit Call status container");
+const statusClasses = "fit-status status-banner";
+assert.ok(!bookingPage.includes("data-fit-call-form"), "the booking page offers one free call, on the workflow check page");
+assert.match(bookingPage, /href="\.\.\/workflow-check\/"/);
 
 const receipt = {
   ok: true, inquiryId: "contact_synthetic_fit", status: "pending_manual_review",

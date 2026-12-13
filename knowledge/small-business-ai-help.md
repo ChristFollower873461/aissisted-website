@@ -57,7 +57,7 @@ Sensitive customer details, owner decisions, and final judgment need clear bound
 
 ## Next Action
 
-Bring one useful workflow to AIssisted Consulting. The primary paid starting point is the $225 Workflow Map & First-Build Plan: one 60-minute working session with AIssisted Consulting and one company-reviewed, one-page plan. If you are not sure it fits, request a manually reviewed 15-minute Fit Call.
+Bring one useful workflow to AIssisted Consulting. The primary paid starting point is the $225 Workflow Map & First-Build Plan: one 60-minute working session with AIssisted Consulting and one company-reviewed, one-page plan. If you are not sure it fits, request the free, manually reviewed 15-minute workflow check.
 
 Contact: https://aissistedconsulting.com/contact/
 

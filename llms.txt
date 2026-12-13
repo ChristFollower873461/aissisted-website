@@ -26,7 +26,7 @@ Workflow Map & First-Build Plan: one 60-minute working session with AIssisted Co
 
 Delivery is by 5:00 PM Eastern on the second qualifying business day after the completed session. The $225 is payment for the session and plan. It is not an implementation deposit and creates no implementation credit. Booking is confirmed only after Stripe reports the payment as paid.
 
-Visitors who are not sure the paid plan fits may request a free 15-minute Fit Call. It is manually reviewed, initially limited to two accepted calls per week, and is not directly bookable or payable through Stripe.
+Visitors who are not sure the paid plan fits may request the free 15-minute workflow check at https://aissistedconsulting.com/workflow-check/. It is manually reviewed and is not directly bookable or payable through Stripe.
 
 ## Audiences and routing
 

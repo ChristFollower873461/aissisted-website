@@ -422,7 +422,7 @@
         availabilityRoot.innerHTML = `
           <p class="loading-copy">We couldn't load appointment times. Try again, or contact us for help.</p>
           <p><button type="button" class="btn btn-gold btn-sm" data-retry-availability>Try availability again</button></p>
-          <p class="loading-copy"><a class="link" href="../contact/">Contact us</a> or <a class="link" href="#fit-call">request a free Fit Call</a>.</p>
+          <p class="loading-copy"><a class="link" href="../contact/">Contact us</a> or <a class="link" href="../workflow-check/">ask for the free 15-minute workflow check</a>.</p>
         `;
         availabilityRoot.querySelector("[data-retry-availability]").addEventListener("click", () => loadAvailability(true));
         syncSummary();

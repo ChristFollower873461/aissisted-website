@@ -125,7 +125,9 @@ const outcomes = [
 outcomes.forEach((outcome) => assert(book.includes(outcome), `booking outcome missing: ${outcome}`));
 assert(book.includes("No implementation credit"), "no-credit boundary missing");
 assert(book.includes("second qualifying business day after the completed session"), "delivery clock missing");
-assert(book.indexOf("Book") < book.indexOf("Request a free 15-minute Fit Call"), "Fit Call must remain secondary");
+assert(book.includes("Start with the free 15-minute workflow check."), "the free workflow check must be offered on the booking page");
+assert(book.indexOf("Book") < book.indexOf("Start with the free 15-minute workflow check."), "the free workflow check must remain secondary");
+assert(!/Fit Call|two a week/i.test(book), "the booking page must name one free offer and claim no weekly limit");
 
 const business = JSON.parse(bodies.get("api/business-profile.json"));
 const serviceFeed = JSON.parse(bodies.get("api/services.json"));
