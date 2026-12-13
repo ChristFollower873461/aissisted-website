@@ -31,7 +31,6 @@ const footerHTML=`<footer>
 <h4>Resources</h4>
 <a href="${routes.contact}">Contact</a>
 <a href="mailto:pj@aissistedconsulting.com">pj@aissistedconsulting.com</a>
-<a href="${routes.contact}">Schedule a Consultation</a>
 <a href="https://www.google.com/maps?cid=12243458091944376108" rel="noopener">Google Business Profile</a>
 <a href="https://www.facebook.com/profile.php?id=61588316703613" rel="noopener">Facebook Page</a>
 <a href="https://www.linkedin.com/company/aissisted-consulting/" rel="noopener">LinkedIn</a>

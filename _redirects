@@ -94,3 +94,6 @@
 /pay-success.html /book/success/ 301
 /play /play/road-to-bethlehem/ 302
 /play/ /play/road-to-bethlehem/ 302
+# AI Guy podcast: no company page yet; send listeners to the show.
+/podcast https://podcasts.apple.com/us/podcast/ai-guy/id6830177808 302
+/podcast/ https://podcasts.apple.com/us/podcast/ai-guy/id6830177808 302
