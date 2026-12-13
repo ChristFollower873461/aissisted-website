@@ -19,8 +19,11 @@ export const RATE_LIMITS = {
   ]
 };
 
-function bucketKey({ bucket, ip, windowStart }) {
-  return `${bucket}|${ip}|${windowStart}`;
+// The window length is part of the key. Without it, the 60-second and one-hour
+// windows that start on the same second (every hour, on the hour) shared one
+// counter, so each request in that minute was counted twice.
+function bucketKey({ bucket, ip, windowSec, windowStart }) {
+  return `${bucket}|${ip}|${windowSec}|${windowStart}`;
 }
 
 async function incrementBucket(db, key, windowStart, nowSec) {
@@ -64,7 +67,7 @@ export async function checkRateLimit(env, { bucket, ip }) {
 
   for (const rule of rules) {
     const windowStart = Math.floor(nowSec / rule.windowSec) * rule.windowSec;
-    const key = bucketKey({ bucket, ip, windowStart });
+    const key = bucketKey({ bucket, ip, windowSec: rule.windowSec, windowStart });
     let count;
     try {
       count = await incrementBucket(db, key, windowStart, nowSec);

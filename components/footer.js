@@ -3,13 +3,13 @@ const isSubdir=document.querySelector('link[href*="../styles.css"]')!==null;
 const base=isSubdir?'../':'./';
 const routes={
 home:base,
-services:`${base}services`,
+services:`${base}services/`,
 industries:`${base}industries/`,
 pricing:`${base}pricing`,
-about:`${base}about`,
+about:`${base}about/`,
 caseStudies:`${base}case-studies`,
 blog:`${base}blog/`,
-contact:`${base}contact`,
+contact:`${base}contact/`,
 pay:`${base}pay`
 };
 const footerHTML=`<footer>

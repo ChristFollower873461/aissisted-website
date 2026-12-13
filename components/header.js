@@ -3,15 +3,15 @@ const isSubdir=document.querySelector('link[href*="../styles.css"]')!==null;
 const base=isSubdir?'../':'./';
 const routes={
 home:base,
-services:`${base}services`,
+services:`${base}services/`,
 industries:`${base}industries/`,
 pricing:`${base}pricing`,
 compare:`${base}compare`,
-about:`${base}about`,
+about:`${base}about/`,
 caseStudies:`${base}case-studies`,
 blog:`${base}blog/`,
 book:`${base}book/`,
-contact:`${base}contact`
+contact:`${base}contact/`
 };
 const headerHTML=`<nav id="nav">
 <div class="container">
@@ -28,7 +28,7 @@ const headerHTML=`<nav id="nav">
 <a href="${routes.book}" class="btn nav-reserve" style="background:transparent;border:2px solid var(--gold-mid);color:var(--gold-mid);padding:10px 20px;font-size:.85rem">Book the $225 Plan</a>
 <a href="${routes.contact}" class="btn btn-primary nav-cta">Contact AIssisted Consulting</a>
 </div>
-<button class="hamburger" id="hamburger" aria-label="Toggle menu">
+<button class="hamburger" id="hamburger" type="button" aria-label="Toggle menu" aria-controls="navLinks" aria-expanded="false">
 <span></span><span></span><span></span>
 </button>
 </div>
@@ -47,7 +47,12 @@ function initNav(){
 const hamburger=document.getElementById('hamburger');
 const navLinks=document.getElementById('navLinks');
 const nav=document.getElementById('nav');
-if(hamburger){hamburger.addEventListener('click',()=>{navLinks.classList.toggle('open');});}
+if(hamburger&&navLinks){
+const setMenu=(open)=>{navLinks.classList.toggle('open',open);hamburger.setAttribute('aria-expanded',open?'true':'false');};
+hamburger.addEventListener('click',()=>{setMenu(!navLinks.classList.contains('open'));});
+navLinks.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&navLinks.classList.contains('open')){setMenu(false);hamburger.focus();}});
+}
 window.addEventListener('scroll',()=>{if(nav){nav.classList.toggle('scrolled',window.scrollY>50);}});
 const currentPath=normalizePath(window.location.pathname);
 const links=navLinks.querySelectorAll('a:not(.nav-cta)');

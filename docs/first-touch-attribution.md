@@ -38,8 +38,8 @@ occurs on the next site visit/read. Existing third-party measurement is unchange
 
 `npm test` includes capture, expiry, sanitizing, privacy, durable CRM payload,
 URL precedence and HTML coverage tests.
-`node tests/form-referrer.browser.mjs` runs 24 isolated Chromium cases, including
-home campaign → contact/Workflow Check/fit-call/checkout navigation with and
+`node tests/form-referrer.browser.mjs` runs 18 isolated Chromium cases, including
+home campaign → contact/Workflow Check/checkout navigation with and
 without GPC. API endpoints are mocked and outbound network is blocked.
 Use PLAYWRIGHT_MODULE / CHROME_EXECUTABLE to select the Neo browser installation.
 A pending browser checkout saved before the retry-fingerprint change fails closed after deployment (contact-us recovery message), rather than creating a second checkout. New retries keep the original command across attribution expiry and privacy changes.
