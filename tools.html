@@ -25,6 +25,8 @@
 .tool-card { border-radius: 20px; overflow: hidden; background: rgba(255,255,255,.03); border: 1px solid rgba(136,136,187,.1); transition: all .4s; cursor: pointer; }
 .tool-card:hover { border-color: var(--gold-mid); transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .tool-thumb:focus-visible { outline: 2px solid var(--gold-light); outline-offset: -4px; }
+/* Where the browser can, show the ring around the whole card, on the dark page, so it reads on a light picture too. */
+.tool-card:has(.tool-thumb:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 3px; }
 .tool-thumb { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid rgba(136,136,187,.08); }
 .tool-info { padding: 24px; }
 .tool-info h3 { font-size: 1.15rem; color: #fff; margin-bottom: 6px; }
