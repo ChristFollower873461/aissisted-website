@@ -4676,6 +4676,21 @@ body:not([data-page]):not(.legacy-dark):not(.legacy-light) #nav {
   position: sticky;
 }
 
+/* Once scrolled, the header gets a blur, and a blurred box becomes the anchor for the fixed menu panel
+   inside it. On these pages the header is in the flow, so the closed panel then sat beside the page and
+   let it scroll sideways (twice the screen width at 390 and 1024). The header has left the screen by
+   then, so it needs no blur. */
+body:not([data-page]):not(.legacy-dark):not(.legacy-light) #nav.scrolled {
+  backdrop-filter: none;
+}
+
+/* The cream layer still covers these light pages, and its hover background for menu links (made for a
+   light header) showed under this dark header's light link text. Use the tint the other older pages get. */
+body:not([data-page]) #nav .nav-links a:not(.btn):hover,
+body:not([data-page]) #nav .nav-links a:not(.btn)[aria-current="page"] {
+  background: rgba(240, 208, 96, .1);
+}
+
 /* Eight links on one line: keep each on its own line of text, and keep the gold button's dark label. */
 body:not([data-page]) #nav .nav-links {
   gap: 20px;
