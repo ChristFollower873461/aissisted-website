@@ -40,6 +40,8 @@ body[data-page="for-parents"] a { color: inherit; }
 body[data-page="for-parents"] :focus-visible { outline: 3px solid var(--coral-deep); outline-offset: 3px; border-radius: 6px; }
 body[data-page="for-parents"] ::selection { background: rgba(244, 182, 63, 0.45); color: var(--ink-warm); }
 body[data-page="for-parents"] .skip-link { background: var(--ink-warm); color: var(--paper); }
+/* The shared "Related" label is gold, which is too faint on this page's cream paper. */
+body[data-page="for-parents"] .kicker { color: var(--ink-warm); }
 body[data-page="for-parents"] .container { width: min(1180px, calc(100% - 48px)); }
 
 /* Header, menu, footer: same markup, light dress ------------------------------------------- */
