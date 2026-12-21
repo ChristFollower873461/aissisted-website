@@ -161,3 +161,6 @@ Served locally via `python3 -m http.server 4181 --bind 127.0.0.1` and captured w
 - `docs/mesh-1221-shots/footer-390-after.png` (163,307 bytes)
 
 Visual inspection confirmed identical layout and zero visual/layout shift at both 1280px and 390px widths.
+
+
+Note: the before/after homepage footer screenshots are byte-identical by design. The CEP link was only in structured data (JSON-LD sameAs), never in visible footer markup.
