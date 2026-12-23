@@ -8,6 +8,7 @@ const SECURITY_HEADERS = {
 };
 
 const BLOCKED_PREFIXES = [
+  "/.github/",
   "/backups/",
   "/docs/",
   "/tests/",

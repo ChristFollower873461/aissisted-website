@@ -30,7 +30,7 @@
     "@iarna/toml": "2.2.5",
     "esbuild": "0.28.2",
     "miniflare": "5.20261203.0-beta",
-    "parse5": "8.0.1",
+    "parse5": "8.1.1",
     "playwright": "^1.59.1"
   }
 }
