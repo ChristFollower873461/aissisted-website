@@ -2,7 +2,7 @@ import { normalizeFirstTouch, normalizeCrmSourcePage } from "../_lib/crm-attribu
 import { measurementDenied, privateSourcePage } from "../_lib/measurement-privacy.js";
 import { createContactInquiryWithCrmDelivery, deliverContactInquiryToCrm } from "../_lib/contact-crm-delivery.js";
 import { getBookingConfig } from "../_lib/config.js";
-import { conflict, forbidden, json, methodNotAllowed, readJson, unavailable, unsupportedMediaType } from "../_lib/http.js";
+import { RequestBodyError, conflict, forbidden, json, methodNotAllowed, readJson, unavailable, unsupportedMediaType } from "../_lib/http.js";
 import { sendContactInquiryNotification } from "../_lib/notifications.js";
 import { getBookingStore } from "../_lib/storage.js";
 import {
@@ -18,6 +18,7 @@ import {
 const ROUTES = new Set(["workflow_improvement", "custom_development"]);
 const COMMAND_ID = "request_fit_call";
 const RISK = "external_write";
+const UNEXPECTED_ERROR_MESSAGE = "Fit Call request failed. Please try again.";
 
 function sameOrigin(request, url) {
   const origin = request.headers.get("origin");
@@ -132,6 +133,13 @@ export async function onRequest(context) {
     });
     return json(responseBody);
   } catch (error) {
-    return json({ ok: false, error: error instanceof Error ? error.message : "Fit Call request failed." }, 400);
+    // Messages written for the sender (body too large, not JSON) go back as they are.
+    if (error instanceof RequestBodyError) {
+      return json({ ok: false, error: error.message }, 400);
+    }
+    // Anything else is ours: a database, CRM or notification failure. Its text can
+    // name tables, hosts or providers, so it is logged here and never returned.
+    console.error("[fit-call] Unexpected error.", error);
+    return json({ ok: false, error: UNEXPECTED_ERROR_MESSAGE }, 400);
   }
 }
